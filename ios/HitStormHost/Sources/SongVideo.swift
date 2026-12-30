@@ -23,6 +23,7 @@ final class SongVideo {
     /// Calls `onReady` once the video is running.
     func start(onReady: @escaping () -> Void) {
         guard following == nil else { return }
+        let requestedAt = Date()
         following = Task { [weak self] in
             var isReady = false
             while !Task.isCancelled {
@@ -30,6 +31,7 @@ final class SongVideo {
                 if let error = self.player.currentItem?.error { return print("[video] failed: \(error)") }
                 if await self.follow(), !isReady {
                     isReady = true
+                    print(String(format: "[video] shown %.1f s after the answer", Date().timeIntervalSince(requestedAt)))
                     onReady()
                 }
                 try? await Task.sleep(for: .milliseconds(isReady ? 500 : 100))

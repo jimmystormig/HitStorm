@@ -23,13 +23,21 @@ final class SongPlayer {
     var isOnTV = false {
         didSet {
             guard isOnTV != oldValue else { return }
-            if isOnTV { Task { await prepareForTV() } } else { leaveTV() }
+            if isOnTV {
+                Task { await prepareForTV() }
+            } else {
+                leaveTV()
+                upcomingVideo = nil
+            }
         }
     }
     /// The video, once it is running.
     private(set) var shownVideo: SongVideo? { didSet { if shownVideo !== oldValue { onChange?() } } }
     private var video: SongVideo?
     private var videoURL: URL?
+    /// The next song, once it is buffered, and its video. Videos can take many seconds to load.
+    private var upcomingSong: PreparedSong?
+    private var upcomingVideo: SongVideo?
     private var spectrum: AudioSpectrum?
 
     var onChange: (() -> Void)?
@@ -53,7 +61,7 @@ final class SongPlayer {
     func load(_ songs: [Song]) {
         stop()
         upcoming?.cancel()
-        upcoming = nil
+        (upcoming, upcomingSong, upcomingVideo) = (nil, nil, nil)
         songNumber = 0
         queue = songs.shuffled()
         // Wait a little, so that browsing the playlists doesn't send a request to YouTube for each one.
@@ -83,6 +91,8 @@ final class SongPlayer {
                 current = prepared.song
                 player = prepared.player
                 videoURL = prepared.videoURL
+                video = upcomingVideo
+                (upcomingSong, upcomingVideo) = (nil, nil)
                 if isOnTV { await prepareForTV() }
                 guard !Task.isCancelled else { return }
                 observePlayer()
@@ -112,7 +122,13 @@ final class SongPlayer {
 
     // MARK: - TV
 
+    private func loadUpcomingVideo() {
+        guard isOnTV, upcomingVideo == nil, let upcomingSong, let url = upcomingSong.videoURL else { return }
+        upcomingVideo = SongVideo(url: url, audio: upcomingSong.player)
+    }
+
     private func prepareForTV() async {
+        loadUpcomingVideo()
         guard current != nil, let item = player.currentItem else { return }
         if video == nil, let videoURL { video = SongVideo(url: videoURL, audio: player) }
         if spectrum == nil {
@@ -149,6 +165,8 @@ final class SongPlayer {
                 try Task.checkCancellation()
                 // Also removes the songs before it, which failed.
                 if let index = queue.firstIndex(of: prepared.song) { queue.removeFirst(index + 1) }
+                upcomingSong = prepared
+                loadUpcomingVideo()
                 return prepared
             } catch {
                 if !Task.isCancelled {
