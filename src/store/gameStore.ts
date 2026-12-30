@@ -33,6 +33,7 @@ interface GameStore {
   revealedSongArtist: string | null;
   finalScores: PlayerScore[];
   winner: { id: string; name: string; score: number } | null;
+  gameOverReason: string | null;
 
   // Pro mode
   buzzingPlayerId: string | null;
@@ -57,7 +58,7 @@ interface GameStore {
   setSongReveal: (title: string, artist: string) => void;
   setArtistTitleOpen: (open: boolean, artistChoices?: string[], titleChoices?: string[]) => void;
   setArtistTitleResult: (r: ArtistTitleResult) => void;
-  setGameOver: (winner: GameStore['winner'], scores: PlayerScore[]) => void;
+  setGameOver: (winner: GameStore['winner'], scores: PlayerScore[], reason?: string) => void;
   setGameMode: (mode: GameMode) => void;
   reset: () => void;
 }
@@ -87,6 +88,7 @@ const initial = {
   revealedSongArtist: null,
   finalScores: [],
   winner: null,
+  gameOverReason: null,
   buzzingPlayerId: null,
   buzzingPlayerName: null,
   iAmBuzzing: false,
@@ -197,8 +199,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
-  setGameOver: (winner, scores) =>
-    set({ winner, finalScores: scores, phase: 'finished' }),
+  setGameOver: (winner, scores, reason) =>
+    set({ winner, gameOverReason: reason ?? null, finalScores: scores, phase: 'finished' }),
 
   setGameMode: (mode) => set({ gameMode: mode }),
 

@@ -5,6 +5,7 @@ import type { Room } from '../game/types.js';
 import { GameEngine } from '../game/GameEngine.js';
 import type { PlaylistLoader } from '../playlists/PlaylistLoader.js';
 import { ytdlp } from '../routes/stream.js';
+import { YouTubeBlockedError } from '../streaming/YtDlpService.js';
 import { PORT, getLocalIP, BUZZ_WINDOW_MS, REVEAL_DURATION_MS, ARTIST_GUESS_WINDOW_MS, TITLE_GUESS_WINDOW_MS } from '../config.js';
 
 const engine = new GameEngine();
@@ -492,13 +493,18 @@ async function startTurn(io: Server, rooms: RoomManager, roomCode: string, attem
   // Pre-validate that yt-dlp can fetch this song; skip if unavailable (max 3 skips)
   console.log(`[turn] ${room.round}/${room.shuffledSongs.length} — "${song.title}" (${song.videoId})`);
   try {
-    await ytdlp.getAudioUrl(song.videoId);
-  } catch {
+    await ytdlp.getAudio(song.videoId);
+  } catch (err) {
     console.warn(`[skip] Song unavailable: ${song.title} (${song.videoId})`);
-    if (attempt >= 3) {
+    const blocked = err instanceof YouTubeBlockedError;
+    if (blocked || attempt >= 3) {
+      room.phase = 'finished';
       io.to(roomCode).emit(EVENTS.GAME_OVER, {
         winner: null,
         scores: new GameEngine().getScores(room),
+        reason: blocked
+          ? 'YouTube is blocking this network right now, so the music can\'t play. Sign in to YouTube in Chrome on the Mac running HitStorm, or try again later.'
+          : 'Several songs in a row could not be played. Check the server log for the reason.',
       });
       return;
     }

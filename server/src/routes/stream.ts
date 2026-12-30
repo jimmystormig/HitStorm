@@ -16,15 +16,21 @@ router.get('/api/stream/:videoId', async (req: Request<{ videoId: string }>, res
   }
 
   try {
-    const audioUrl = await ytdlp.getAudioUrl(videoId);
-
     // Fetch from YouTube and proxy through
-    const headers: Record<string, string> = {
-      'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+    const fetchAudio = async () => {
+      const source = await ytdlp.getAudio(videoId);
+      const headers: Record<string, string> = { ...source.headers };
+      if (req.headers.range) headers['Range'] = req.headers.range;
+      return fetch(source.url, { headers });
     };
-    if (req.headers.range) headers['Range'] = req.headers.range;
 
-    const upstream = await fetch(audioUrl, { headers });
+    let upstream = await fetchAudio();
+    if (upstream.status === 403 || upstream.status === 410) {
+      // The cached URL stopped working: get a new one and try once more
+      await upstream.body?.cancel();
+      ytdlp.invalidate(videoId);
+      upstream = await fetchAudio();
+    }
 
     res.status(upstream.status);
     const ct = upstream.headers.get('content-type');

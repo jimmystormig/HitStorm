@@ -47,6 +47,7 @@ export default function HostDisplayPage() {
   const [result, setResult] = useState<PlacementResult | null>(null);
   const [artistResult, setArtistResult] = useState<ArtistResultData | null>(null);
   const [scores, setScores] = useState<PlayerScore[]>([]);
+  const [gameOverReason, setGameOverReason] = useState<string | null>(null);
   const [winner, setWinner] = useState<{ name: string; score: number } | null>(null);
   const [buzzingPlayer, setBuzzingPlayer] = useState<string | null>(null);
   const [activeTimeline, setActiveTimeline] = useState<TimelineEntry[]>([]);
@@ -187,7 +188,8 @@ export default function HostDisplayPage() {
       }
     });
 
-    socket.on(EVENTS.GAME_OVER, ({ winner: w, scores: s }: { winner: { name: string; score: number }; scores: PlayerScore[] }) => {
+    socket.on(EVENTS.GAME_OVER, ({ winner: w, scores: s, reason }: { winner: { name: string; score: number } | null; scores: PlayerScore[]; reason?: string }) => {
+      setGameOverReason(reason ?? null);
       setWinner(w);
       setScores(s);
       setPhase('finished');
@@ -422,6 +424,7 @@ export default function HostDisplayPage() {
         <div className="flex-1 flex flex-col items-center justify-center gap-8">
           <div className="text-8xl">🏆</div>
           <h2 className="text-6xl font-bold">Game Over!</h2>
+          {gameOverReason && <p className="text-2xl text-yellow-400">{gameOverReason}</p>}
           {winner && (
             <p className="text-3xl text-brand-100">
               <span className="text-white font-bold">{winner.name}</span> wins with {winner.score} cards!

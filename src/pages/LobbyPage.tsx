@@ -114,6 +114,14 @@ export default function LobbyPage() {
           <div className="bg-brand-700/30 rounded-xl px-4 py-3">
             <p className="text-brand-100 text-xs uppercase tracking-wider mb-1">TV / Speaker Setup</p>
             <p className="text-white text-xs">Open this URL on your Mac, then AirPlay or Cast to your TV/speaker:</p>
+            <a
+              href={hostDisplayUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="block text-white font-semibold underline mt-1"
+            >
+              🔊 Open TV display – the music plays there
+            </a>
             <p className="font-mono text-brand-100 text-xs mt-1 break-all">{hostDisplayUrl}</p>
           </div>
         )}

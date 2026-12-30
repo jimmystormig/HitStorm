@@ -3,7 +3,7 @@ import { EVENTS } from '../types';
 import { useGameStore } from '../store/gameStore';
 
 export default function ResultsPage() {
-  const { winner, finalScores, isHost, players } = useGameStore();
+  const { winner, gameOverReason, finalScores, isHost, players } = useGameStore();
 
   const medals = ['🥇', '🥈', '🥉'];
 
@@ -12,6 +12,7 @@ export default function ResultsPage() {
       <div className="text-center mb-8 animate-bounce-in">
         <div className="text-6xl mb-3">🏆</div>
         <h2 className="text-3xl font-bold text-white">Game Over!</h2>
+        {gameOverReason && <p className="text-yellow-400">{gameOverReason}</p>}
         {winner && (
           <p className="text-brand-100 mt-2">
             <span className="text-white font-semibold">{winner.name}</span> wins with {winner.score} cards!

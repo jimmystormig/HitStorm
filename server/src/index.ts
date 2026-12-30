@@ -1,7 +1,6 @@
 import express from 'express';
 import { createServer } from 'http';
 import { Server as SocketIO } from 'socket.io';
-import { join } from 'path';
 import { existsSync } from 'fs';
 import { PORT, DATA_DIR, CLIENT_DIST, IS_DEV, getLocalIP } from './config.js';
 import { createApiRouter } from './routes/api.js';
@@ -29,7 +28,7 @@ app.use(createApiRouter(playlists));
 
 if (existsSync(CLIENT_DIST)) {
   app.use(express.static(CLIENT_DIST));
-  app.use((_req, res) => res.sendFile(join(CLIENT_DIST, 'index.html')));
+  app.use((_req, res) => res.sendFile('index.html', { root: CLIENT_DIST }));
 }
 
 setupHandlers(io, rooms, playlists);

@@ -246,8 +246,8 @@ export function useSocket() {
       useGameStore.getState().setArtistTitleResult(r);
     });
 
-    socket.on(EVENTS.GAME_OVER, ({ winner, scores }) => {
-      useGameStore.getState().setGameOver(winner, scores);
+    socket.on(EVENTS.GAME_OVER, ({ winner, scores, reason }) => {
+      useGameStore.getState().setGameOver(winner, scores, reason);
       clearSession();
     });
 

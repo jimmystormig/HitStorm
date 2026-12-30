@@ -86,7 +86,7 @@ export default function GamePage() {
     round, totalSongs, myTimeline,
     lastResult, artistResult, revealedSongTitle, revealedSongArtist,
     buzzingPlayerId, buzzingPlayerName, iAmBuzzing,
-    gameMode, players, isHost,
+    gameMode, players, isHost, hostDisplayUrl,
     artistTitleOpen, artistTitleResult,
     artistChoices, titleChoices,
   } = useGameStore();
@@ -209,6 +209,16 @@ export default function GamePage() {
         <div className="bg-red-600 text-white text-center py-2 text-sm font-medium animate-pulse">
           Reconnecting…
         </div>
+      )}
+      {isHost && hostDisplayUrl && (
+        <a
+          href={hostDisplayUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="px-5 pt-3 text-center text-brand-100 text-xs underline"
+        >
+          🔇 No music? Open the TV display and tap play
+        </a>
       )}
       {/* Header: round + whose turn */}
       <div className="px-5 pt-4 pb-3 flex items-center justify-between">
