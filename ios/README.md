@@ -32,7 +32,8 @@ Ports: 8080 serves the player page, 8081 the WebSocket.
 
 - **Picture and sound on a TV**: choose the Apple TV under Screen Mirroring in Control Center. The TV gets its
   own view (`Sources/TVView.swift`) with a visualizer that follows the music, and the video after each answer.
-  Cards and choices stay on the phones.
+  It also shows the player's timeline and choices, and what they have selected. The winner is kept secret on the
+  phones until the drum roll on the TV ends. `Tools/winner_sound.py` makes that sound.
 - **Sound only**: tap the AirPlay button in the app and choose a speaker or receiver.
 
 To try the TV view in a simulator, turn on its external display before starting the app:

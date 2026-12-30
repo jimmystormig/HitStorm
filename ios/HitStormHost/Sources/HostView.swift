@@ -146,6 +146,7 @@ private struct GameView: View {
         .safeAreaInset(edge: .bottom) { action }
         .onChange(of: game.turn) { (selected, artist, title) = (nil, nil, nil) }
         .onChange(of: game.currentPlayer.cards.count) { selected = nil }
+        .onChange(of: HostModel.Pick(position: selected, artist: artist, title: title)) { model.pickAsHost($1) }
         .sensoryFeedback(trigger: game.turn, { _, _ in model.isHostsTurn ? .impact : nil })
         .sheet(isPresented: $showsJoinCode) {
             JoinCode(url: model.joinURL).presentationDetents([.medium])
@@ -402,11 +403,14 @@ private struct FinishedView: View {
         ScrollView {
             VStack(spacing: 20) {
                 Image(systemName: "trophy.fill").font(.system(size: 60)).foregroundStyle(.yellow).padding(.top, 40)
-                Text(game.winnerText(winners)).font(.largeTitle.bold()).multilineTextAlignment(.center)
+                Text(model.winnerIsRevealed ? game.winnerText(winners) : "And the winner is…")
+                    .font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Standings(model: model, game: game)
             }
             .padding()
         }
-        .safeAreaInset(edge: .bottom) { BigButton("Back to lobby", action: model.backToLobby).padding() }
+        .safeAreaInset(edge: .bottom) {
+            BigButton("Back to lobby", action: model.backToLobby).disabled(!model.winnerIsRevealed).padding()
+        }
     }
 }

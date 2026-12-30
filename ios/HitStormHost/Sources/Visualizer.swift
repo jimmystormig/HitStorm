@@ -33,6 +33,11 @@ struct Visualizer: View {
         Color(hue: (hue + shift).truncatingRemainder(dividingBy: 1), saturation: 0.75, brightness: brightness)
     }
 
+    /// Goes through the hues in small steps, since mixing colours that are far apart gives visible edges.
+    private func hues(_ shift: (Double) -> Double) -> Gradient {
+        Gradient(colors: (0...32).map { color(shift(Double($0) / 32)) })
+    }
+
     private func drawRing(_ context: GraphicsContext, _ size: CGSize) {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let full = min(size.width, size.height) / 2
@@ -52,12 +57,12 @@ struct Visualizer: View {
 
         // A light behind everything that pulses with the bass.
         context.fill(circle(full), with: .radialGradient(
-            Gradient(stops: [.init(color: color(0, 1).opacity(0.18 + 0.30 * bass), location: 0.35),
-                             .init(color: color(0.12).opacity(0.10 + 0.12 * bass), location: 0.65),
-                             .init(color: .clear, location: 1)]),
-            center: center, startRadius: 0, endRadius: full))
+            .fading(color(0.04).opacity(0.30 + 0.36 * bass)), center: center, startRadius: 0, endRadius: full))
 
         // Two soft shapes that turn slowly in opposite directions.
+        var soft = context
+        soft.addFilter(.blur(radius: 20))
+        soft.opacity = 0.24
         for (direction, shift, strength) in [(1.0, 0.0, 0.55), (-1.0, 0.16, 0.40)] {
             var shape = Path()
             let steps = 120
@@ -69,8 +74,8 @@ struct Visualizer: View {
                 step == 0 ? shape.move(to: p) : shape.addLine(to: p)
             }
             shape.closeSubpath()
-            context.fill(shape, with: .conicGradient(
-                Gradient(colors: [shift, shift + 0.18, shift + 0.32, shift].map { color($0).opacity(0.22) }),
+            soft.fill(shape, with: .conicGradient(
+                hues { shift + 0.32 * (0.5 - 0.5 * cos($0 * 2 * .pi)) },
                 center: center, angle: .radians(motion.time * 0.2 * direction)))
         }
 
@@ -86,7 +91,7 @@ struct Visualizer: View {
             }
         }
         let shading = GraphicsContext.Shading.conicGradient(
-            Gradient(colors: [color(0), color(0.14), color(0.30), color(0.14), color(0)]), center: center, angle: .degrees(90))
+            hues { 0.30 * (0.5 - 0.5 * cos($0 * 2 * .pi)) }, center: center, angle: .degrees(90))
         let width = radius * .pi / Double(count) * 0.52
         // Wide and faint strokes under the sharp one make it glow.
         for (extra, opacity) in [(3.4, 0.10), (2.0, 0.18), (1.0, 1.0)] {
@@ -118,7 +123,7 @@ struct Visualizer: View {
             bars.addLine(to: CGPoint(x: x, y: size.height - 4 - (size.height - step) * motion.levels[band]))
         }
         let shading = GraphicsContext.Shading.linearGradient(
-            Gradient(colors: [color(0.30), color(0.14), color(0), color(0.14), color(0.30)]),
+            hues { 0.30 * (0.5 + 0.5 * cos($0 * 2 * .pi)) },
             startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
         for (extra, opacity) in [(1.7, 0.2), (1.0, 0.85)] {
             var layer = context
@@ -161,6 +166,34 @@ struct Visualizer: View {
             }
             return sum / weights
         }
+    }
+}
+
+extension Gradient {
+    /// Fades out along a curve without corners. A straight fade shows a ring where it starts and ends.
+    static func fading(_ color: Color) -> Gradient {
+        Gradient(stops: (0...24).map {
+            let x = Double($0) / 24
+            return .init(color: color.opacity(1 - x * x * x * (x * (6 * x - 15) + 10)), location: x)
+        })
+    }
+}
+
+/// Fine noise that hides the steps between colours, which a TV otherwise shows as edges in a dark gradient.
+struct Grain: View {
+    private static let image: UIImage = {
+        let size = 512
+        // The sum of two random numbers hides the steps better than one.
+        let pixels = (0..<size * size).map { _ in UInt8.random(in: 0...4) + UInt8.random(in: 0...4) }
+        let provider = CGDataProvider(data: Data(pixels) as CFData)!
+        return UIImage(cgImage: CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: size,
+                                        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [], provider: provider,
+                                        decode: nil, shouldInterpolate: false, intent: .defaultIntent)!)
+    }()
+
+    var body: some View {
+        Image(uiImage: Self.image).resizable(resizingMode: .tile).blendMode(.plusLighter).allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

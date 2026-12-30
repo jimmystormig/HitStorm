@@ -2,7 +2,7 @@ import Foundation
 
 /// Messages from a browser player.
 struct ClientMessage: Decodable {
-    enum Kind: String, Decodable { case join, place, name, swap, buy, ping }
+    enum Kind: String, Decodable { case join, select, place, name, swap, buy, ping }
     let type: Kind
     var id: String?
     var name: String?
@@ -54,6 +54,7 @@ struct StateMessage: Encodable {
     var notice: String?
     var naming: Naming?
     var result: Result?
+    /// Left out until they are revealed.
     var winners: [String]?
 }
 

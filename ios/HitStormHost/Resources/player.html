@@ -133,11 +133,11 @@ function draw() {
     placing: mine ? 'Your turn' : `${player?.name}'s turn`,
     naming: mine ? 'Your turn' : `${player?.name}'s turn`,
     result: mine ? 'Your turn' : `${player?.name}'s turn`,
-    finished: winners?.includes(you) ? (winners.length > 1 ? 'You share the win!' : 'You win!')
+    finished: !winners ? 'And the winner is…' : winners.includes(you) ? (winners.length > 1 ? 'You share the win!' : 'You win!')
       : `${players.filter(p => winners?.includes(p.id)).map(p => p.name).join(' and ')} ${winners?.length > 1 ? 'share the win' : 'wins'}!`,
   }[screen];
   $('subtitle').textContent = screen === 'lobby' ? `Waiting for the host to start · First to ${target} cards`
-    : screen === 'finished' ? 'Waiting for the host'
+    : screen === 'finished' ? (winners ? 'Waiting for the host' : 'Look at the TV!')
     : screen === 'placing' && !ready ? (audio === 'failed' ? 'The song failed to load. The host can try another.' : 'Loading the song…')
     : notice || `First to ${target} cards`;
   $('subtitle').className = notice && screen !== 'finished' ? 'notice' : 'dim';
@@ -198,9 +198,15 @@ function drawChoices(choices, chosen, choose) {
   return choices.map(choice => {
     const button = el('button', choice, 'choice');
     button.setAttribute('aria-pressed', choice === chosen);
-    button.onclick = () => { choose(choice); draw(); };
+    button.onclick = () => { choose(choice); showPick(); draw(); };
     return button;
   });
+}
+
+// Shows on the TV what is selected, before it is confirmed.
+function showPick() {
+  const { turn, players, you } = state;
+  send({ type: 'select', turn, position: selected, artist, title, cards: players.find(p => p.id === you).cards.length });
 }
 
 function tick() {
@@ -218,7 +224,7 @@ function drawTimeline(cards, choosing) {
       const gap = el('button', i === 0 ? `Before ${cards[0].year}` : i === cards.length ? `After ${cards[i - 1].year}`
         : `${cards[i - 1].year} – ${cards[i].year}`, 'gap');
       gap.setAttribute('aria-pressed', selected === i);
-      gap.onclick = () => { selected = i; draw(); };
+      gap.onclick = () => { selected = i; showPick(); draw(); };
       items.push(gap);
     }
     if (i === cards.length) break;

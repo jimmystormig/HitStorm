@@ -16,8 +16,23 @@ final class HostModel: ObservableObject {
     private static let hostPlayerID = "host"
     private static let namingSeconds = 45.0
 
+    /// What the current player has selected but not confirmed yet, for the TV.
+    struct Pick: Equatable {
+        var position: Int?
+        var artist: String?
+        var title: String?
+    }
+
     /// `nil` in the lobby.
-    @Published private(set) var game: Game?
+    @Published private(set) var game: Game? {
+        didSet {
+            if game?.turn != oldValue?.turn || game?.stage != oldValue?.stage
+                || game?.currentPlayer.cards.count != oldValue?.currentPlayer.cards.count { pick = Pick() }
+        }
+    }
+    @Published private(set) var pick = Pick()
+    /// On a TV the winner is kept secret until the drum roll ends.
+    @Published private(set) var winnerIsRevealed = true
     /// In the lobby everyone who is connected, and during a game everyone who takes part.
     @Published private(set) var players: [PlayerInfo] = []
     @Published private(set) var problem: String?
@@ -34,6 +49,7 @@ final class HostModel: ObservableObject {
     }
 
     let songs = SongPlayer()
+    private let winnerSound = WinnerSound()
     private let page = PlayerPage()
     private let server: GameServer
     private var clientPlayers: [GameServer.ClientID: String] = [:]
@@ -95,6 +111,17 @@ final class HostModel: ObservableObject {
     }
 
     var isHostsTurn: Bool { game?.currentPlayer.id == Self.hostPlayerID }
+
+    func pickAsHost(_ pick: Pick) { select(pick, by: Self.hostPlayerID) }
+
+    private func select(_ new: Pick, by playerID: String) {
+        guard let game, playerID == game.currentPlayer.id else { return }
+        switch game.stage {
+        case .placing: pick = Pick(position: new.position)
+        case .naming: pick = Pick(artist: new.artist, title: new.title)
+        default: break
+        }
+    }
 
     func placeAsHost(at position: Int) { place(at: position, by: Self.hostPlayerID) }
 
@@ -168,7 +195,7 @@ final class HostModel: ObservableObject {
         guard case .result = game?.stage else { return }
         timer?.cancel()
         game?.advance()
-        if case .finished = game?.stage { songs.stop() } else { songs.playNext() }
+        if case .finished = game?.stage { revealWinner() } else { songs.playNext() }
         broadcast()
     }
 
@@ -176,7 +203,7 @@ final class HostModel: ObservableObject {
     func skipTurn() {
         guard game?.stage == .placing else { return }
         game?.advance()
-        if case .finished = game?.stage { songs.stop() }
+        if case .finished = game?.stage { revealWinner() }
         broadcast()
     }
 
@@ -189,12 +216,27 @@ final class HostModel: ObservableObject {
         guard game != nil else { return }
         timer?.cancel()
         game?.finish()
-        songs.stop()
+        revealWinner()
         broadcast()
     }
 
+    private func revealWinner() {
+        // Before anything is sent to the players, which stopping the song does.
+        winnerIsRevealed = !isOnTV
+        songs.stop()
+        guard isOnTV else { return }
+        winnerSound.play { [weak self] in
+            self?.winnerIsRevealed = true
+            self?.broadcast()
+        }
+    }
+
+    /// How loud each frequency band of what is playing is right now, for the visualizer.
+    func levels() -> [Float]? { songs.levels() ?? winnerSound.levels() }
+
     func backToLobby() {
         guard case .finished = game?.stage else { return }
+        winnerSound.stop()
         game = nil
         players.removeAll { !$0.connected }
         songs.load(playlist.songs)
@@ -259,6 +301,10 @@ final class HostModel: ObservableObject {
             guard let player = clientPlayers[client], let position = message.position,
                   message.turn == game?.turn, message.cards == game?.currentPlayer.cards.count else { return }
             place(at: position, by: player)
+        case .select:
+            guard let player = clientPlayers[client], message.turn == game?.turn,
+                  message.cards == game?.currentPlayer.cards.count else { return }
+            select(Pick(position: message.position, artist: message.artist, title: message.title), by: player)
         case .name, .swap, .buy:
             guard let player = clientPlayers[client], message.turn == game?.turn else { return }
             switch message.type {
@@ -319,7 +365,7 @@ final class HostModel: ObservableObject {
                            earnedToken: placement.naming?.earnedToken)
         case .finished(let ids):
             screen = .finished
-            winners = ids
+            winners = winnerIsRevealed ? ids : nil
         }
         return StateMessage(you: "", screen: screen, players: game.players.map {
             .init(id: $0.id, name: $0.name, connected: isConnected($0.id), cards: $0.cards, tokens: game.isPro ? $0.tokens : nil)

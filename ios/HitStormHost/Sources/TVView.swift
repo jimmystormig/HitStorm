@@ -16,12 +16,13 @@ struct TVView: View {
             ZStack {
                 Color(red: 0.03, green: 0.02, blue: 0.08)
                 GeometryReader { geometry in
-                    RadialGradient(colors: [Color(hue: hue, saturation: 0.8, brightness: 0.55).opacity(0.55), .clear],
-                                   center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: geometry.size.width * 0.62)
+                    RadialGradient(gradient: .fading(Color(hue: hue, saturation: 0.8, brightness: 0.55).opacity(0.6)),
+                                   center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: geometry.size.width * 0.75)
                 }
             }
             .animation(.easeInOut(duration: 1.5), value: hue)
         }
+        .overlay { if model.songs.shownVideo == nil { Grain() } }
         .ignoresSafeArea()
         .fontDesign(.rounded)
     }
@@ -42,7 +43,7 @@ struct TVView: View {
     }
 
     private func visualizer(_ style: Visualizer.Style) -> some View {
-        Visualizer(style: style, hue: hue, levels: model.songs.levels)
+        Visualizer(style: style, hue: hue, levels: model.levels)
     }
 
     // MARK: - Lobby
@@ -90,16 +91,16 @@ struct TVView: View {
                 ZStack(alignment: .top) {
                     ZStack {
                         visualizer(.ring)
-                        center(game)
+                        center(game).scaleEffect(0.9)
                     }
-                    .frame(width: 820, height: 820)
+                    .frame(width: 740, height: 740)
                     HStack(alignment: .top) {
                         heading(game).frame(width: 520, alignment: .leading)
                         Spacer()
                         standings(game, game.players, highlighted: [game.currentPlayer.id]).frame(width: 440)
                     }
                     .padding(.top, 56)
-                    timeline(game).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 50)
+                    table(game).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 50)
                 }
                 .padding(.horizontal, 80)
                 .transition(.opacity)
@@ -155,8 +156,7 @@ struct TVView: View {
     private func reveal(_ placement: Game.Placement, _ game: Game, _ video: SongVideo) -> some View {
         ZStack(alignment: .bottomLeading) {
             VideoView(player: video.player)
-            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.88), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
+            LinearGradient(gradient: .fading(.black.opacity(0.9)), startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.1))
             visualizer(.line).frame(height: 150).opacity(0.8)
             HStack(alignment: .bottom, spacing: 50) {
                 Text(String(placement.card.year)).font(.system(size: 190, weight: .heavy)).fixedSize()
@@ -188,26 +188,102 @@ struct TVView: View {
 
     // MARK: - Cards and players
 
-    private func timeline(_ game: Game) -> some View {
-        let cards = game.currentPlayer.cards
-        let oneRow = cards.count <= 8
-        let columns = oneRow ? max(cards.count, 1) : (cards.count + 1) / 2
-        var newCard: Card?
-        if case .result(let placement) = game.stage, placement.correct { newCard = placement.card }
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(maximum: 420), spacing: 16), count: columns), spacing: 14) {
-            ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
-                VStack(spacing: 2) {
-                    Text(String(card.year)).font(.system(size: oneRow ? 58 : 36, weight: .heavy))
-                    Text(card.title).font(.system(size: oneRow ? 26 : 20, weight: .semibold)).lineLimit(1)
-                    if oneRow { Text(card.artist).font(.system(size: 22)).foregroundStyle(.secondary).lineLimit(1) }
+    /// The timeline, or in Pro mode what the player can choose from after a right placement.
+    private func table(_ game: Game) -> some View {
+        VStack(spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 24) {
+                if case .naming = game.stage {
+                    Text("Who is it, and what's the song?").font(.system(size: 40, weight: .heavy))
+                } else {
+                    Text("\(game.currentPlayer.name)'s timeline").font(.system(size: 40, weight: .heavy))
+                    if game.stage == .placing {
+                        Text("Where does this song belong?").font(.system(size: 32, weight: .medium)).foregroundStyle(.secondary)
+                    }
                 }
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity).frame(height: oneRow ? 180 : 86)
-                .background(.white.opacity(card == newCard ? 0.24 : 0.10), in: RoundedRectangle(cornerRadius: 22))
-                .overlay { if card == newCard { RoundedRectangle(cornerRadius: 22).strokeBorder(.green, lineWidth: 4) } }
+            }
+            .lineLimit(1)
+            Group {
+                if case .naming(_, let choices) = game.stage {
+                    VStack(spacing: 16) {
+                        options("Artist", choices.artists, selected: model.pick.artist)
+                        options("Title", choices.titles, selected: model.pick.title)
+                    }
+                } else {
+                    timeline(game)
+                }
+            }
+            .frame(height: 190)
+        }
+        .animation(.easeOut(duration: 0.2), value: model.pick)
+    }
+
+    private func options(_ heading: String, _ choices: [String], selected: String?) -> some View {
+        HStack(spacing: 20) {
+            Text(heading).font(.system(size: 34, weight: .bold)).foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+            ForEach(choices, id: \.self) { choice in
+                Text(choice).font(.system(size: 36, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity).frame(height: 87)
+                    .background(choice == selected ? Self.selection : .white.opacity(0.12), in: RoundedRectangle(cornerRadius: 22))
             }
         }
-        .frame(height: 190)
+    }
+
+    private static let selection = Color(red: 0.49, green: 0.36, blue: 1)
+
+    /// The cards from oldest to newest, with the places to choose between while the player is choosing.
+    private func timeline(_ game: Game) -> some View {
+        let cards = game.currentPlayer.cards
+        let oneRow = cards.count <= 6
+        let half = oneRow ? cards.count : (cards.count + 1) / 2
+        return VStack(spacing: 14) {
+            row(game, 0..<half, oneRow: oneRow)
+            if !oneRow { row(game, half..<cards.count, oneRow: false) }
+        }
+    }
+
+    private func row(_ game: Game, _ positions: Range<Int>, oneRow: Bool) -> some View {
+        let cards = game.currentPlayer.cards
+        let isChoosing = game.stage == .placing
+        var newCard: Card?
+        if case .result(let placement) = game.stage, placement.correct { newCard = placement.card }
+        return HStack(spacing: 10) {
+            ForEach(positions, id: \.self) { position in
+                if isChoosing { gap(position, cards, oneRow: oneRow) }
+                card(cards[position], isNew: cards[position] == newCard, oneRow: oneRow)
+            }
+            if isChoosing, positions.upperBound == cards.count { gap(cards.count, cards, oneRow: oneRow) }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func card(_ card: Card, isNew: Bool, oneRow: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(String(card.year)).font(.system(size: oneRow ? 58 : 36, weight: .heavy)).minimumScaleFactor(0.6)
+            Text(card.title).font(.system(size: oneRow ? 26 : 20, weight: .semibold))
+            if oneRow { Text(card.artist).font(.system(size: 22)).foregroundStyle(.secondary) }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: oneRow ? 420 : .infinity).frame(height: oneRow ? 180 : 86)
+        .background(.white.opacity(isNew ? 0.24 : 0.10), in: RoundedRectangle(cornerRadius: 22))
+        .overlay { if isNew { RoundedRectangle(cornerRadius: 22).strokeBorder(.green, lineWidth: 4) } }
+    }
+
+    private func gap(_ position: Int, _ cards: [Card], oneRow: Bool) -> some View {
+        let isSelected = model.pick.position == position
+        let shape = RoundedRectangle(cornerRadius: 18)
+        let label = position == 0 ? "Before\n\(cards[0].year)"
+            : position == cards.count ? "After\n\(cards[position - 1].year)"
+            : "\(cards[position - 1].year) –\n\(cards[position].year)"
+        return Text(label).font(.system(size: oneRow ? 26 : 20, weight: .semibold)).multilineTextAlignment(.center)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(isSelected ? .white : Color(red: 0.80, green: 0.75, blue: 1))
+            .padding(.horizontal, 4)
+            .frame(width: oneRow ? 108 : 78, height: oneRow ? 180 : 86)
+            .background(isSelected ? Self.selection : .clear, in: shape)
+            .overlay { shape.strokeBorder(Color(red: 0.63, green: 0.55, blue: 1), style: .init(lineWidth: 3, dash: isSelected ? [] : [10, 8])) }
     }
 
     private func standings(_ game: Game, _ players: [Game.Player], highlighted: [String]) -> some View {
@@ -234,13 +310,12 @@ struct TVView: View {
     private func finished(_ game: Game, _ winners: [String]) -> some View {
         ZStack {
             visualizer(.line).opacity(0.7).frame(height: 420).frame(maxHeight: .infinity, alignment: .bottom)
-            HStack(spacing: 120) {
-                VStack(spacing: 30) {
-                    Image(systemName: "trophy.fill").font(.system(size: 260)).foregroundStyle(.yellow)
-                    Text(game.winnerText(winners)).font(.system(size: 80, weight: .heavy)).multilineTextAlignment(.center)
+            if model.winnerIsRevealed {
+                TVWinner(text: game.winnerText(winners)) {
+                    standings(game, game.players.sorted { $0.cards.count > $1.cards.count }, highlighted: winners)
                 }
-                .frame(width: 900)
-                standings(game, game.players.sorted { $0.cards.count > $1.cards.count }, highlighted: winners).frame(width: 620)
+            } else {
+                TVDrumRoll(names: game.players.map(\.name), hue: hue)
             }
         }
     }
