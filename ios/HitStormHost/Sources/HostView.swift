@@ -37,6 +37,7 @@ private struct LobbyView: View {
             VStack(spacing: 20) {
                 JoinCode(url: model.joinURL)
                 settings
+                TVAndSound(model: model)
                 hostSeat
                 players
             }
@@ -124,6 +125,7 @@ private struct GameView: View {
     @State private var artist: String?
     @State private var title: String?
     @State private var showsJoinCode = false
+    @State private var showsTVAndSound = false
     @State private var confirmsEnd = false
 
     var body: some View {
@@ -148,6 +150,9 @@ private struct GameView: View {
         .sheet(isPresented: $showsJoinCode) {
             JoinCode(url: model.joinURL).presentationDetents([.medium])
         }
+        .sheet(isPresented: $showsTVAndSound) {
+            TVAndSound(model: model).padding().presentationDetents([.medium])
+        }
         .confirmationDialog("End the game now?", isPresented: $confirmsEnd, titleVisibility: .visible) {
             Button("End game", role: .destructive, action: model.endGame)
         } message: {
@@ -165,6 +170,7 @@ private struct GameView: View {
             Spacer()
             Menu {
                 Button("Show join code", systemImage: "qrcode") { showsJoinCode = true }
+                Button("TV and sound", systemImage: "tv") { showsTVAndSound = true }
                 Button("Skip \(game.currentPlayer.name)'s turn", systemImage: "forward", action: model.skipTurn)
                     .disabled(game.stage != .placing)
                 Button("End game", systemImage: "xmark", role: .destructive) { confirmsEnd = true }
@@ -396,16 +402,11 @@ private struct FinishedView: View {
         ScrollView {
             VStack(spacing: 20) {
                 Image(systemName: "trophy.fill").font(.system(size: 60)).foregroundStyle(.yellow).padding(.top, 40)
-                Text(title).font(.largeTitle.bold()).multilineTextAlignment(.center)
+                Text(game.winnerText(winners)).font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Standings(model: model, game: game)
             }
             .padding()
         }
         .safeAreaInset(edge: .bottom) { BigButton("Back to lobby", action: model.backToLobby).padding() }
-    }
-
-    private var title: String {
-        let names = game.players.filter { winners.contains($0.id) }.map(\.name)
-        return names.formatted(.list(type: .and).locale(Locale(identifier: "en"))) + (names.count == 1 ? " wins!" : " share the win!")
     }
 }

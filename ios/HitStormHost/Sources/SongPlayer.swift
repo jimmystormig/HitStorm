@@ -19,6 +19,19 @@ final class SongPlayer {
     private(set) var current: Song?
     private(set) var problem: String?
 
+    /// The visualizer and the video are only used, and only loaded, for a TV.
+    var isOnTV = false {
+        didSet {
+            guard isOnTV != oldValue else { return }
+            if isOnTV { Task { await prepareForTV() } } else { leaveTV() }
+        }
+    }
+    /// The video, once it is running.
+    private(set) var shownVideo: SongVideo? { didSet { if shownVideo !== oldValue { onChange?() } } }
+    private var video: SongVideo?
+    private var videoURL: URL?
+    private var spectrum: AudioSpectrum?
+
     var onChange: (() -> Void)?
     var onOutOfSongs: (() -> Void)?
 
@@ -69,6 +82,9 @@ final class SongPlayer {
                 songNumber += 1
                 current = prepared.song
                 player = prepared.player
+                videoURL = prepared.videoURL
+                if isOnTV { await prepareForTV() }
+                guard !Task.isCancelled else { return }
                 observePlayer()
                 player.play()
                 prepareUpcoming()
@@ -88,8 +104,40 @@ final class SongPlayer {
         starting?.cancel()
         subscriptions = []
         player.pause()
+        leaveTV()
+        videoURL = nil
         current = nil
         phase = .idle
+    }
+
+    // MARK: - TV
+
+    private func prepareForTV() async {
+        guard current != nil, let item = player.currentItem else { return }
+        if video == nil, let videoURL { video = SongVideo(url: videoURL, audio: player) }
+        if spectrum == nil {
+            let spectrum = AudioSpectrum()
+            self.spectrum = spectrum
+            await spectrum.attach(to: item)
+        }
+    }
+
+    private func leaveTV() {
+        video?.stop()
+        (video, shownVideo, spectrum) = (nil, nil, nil)
+        player.currentItem?.audioMix = nil
+    }
+
+    /// Shows the video as soon as it runs in step with the song. Returns whether there is one.
+    func showVideo() -> Bool {
+        guard let video else { return false }
+        video.start { [weak self] in if self?.video === video { self?.shownVideo = video } }
+        return true
+    }
+
+    /// How loud each frequency band is right now, or `nil` when nothing is heard.
+    func levels() -> [Float]? {
+        phase == .playing ? spectrum?.levels(at: player.currentTime().seconds) : nil
     }
 
     private func prepareUpcoming(after delay: Duration = .zero) {

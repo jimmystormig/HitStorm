@@ -28,6 +28,19 @@ The project file is generated from `project.yml`. After adding files or changing
 
 Ports: 8080 serves the player page, 8081 the WebSocket.
 
+### TV and sound
+
+- **Picture and sound on a TV**: choose the Apple TV under Screen Mirroring in Control Center. The TV gets its
+  own view (`Sources/TVView.swift`) with a visualizer that follows the music, and the video after each answer.
+  Cards and choices stay on the phones.
+- **Sound only**: tap the AirPlay button in the app and choose a speaker or receiver.
+
+To try the TV view in a simulator, turn on its external display before starting the app:
+
+```bash
+xcrun simctl io booted screenConfig --display=external power on
+```
+
 ### Rules
 
 The rules are in `Sources/Game.swift`, with tests in `Tests/`:

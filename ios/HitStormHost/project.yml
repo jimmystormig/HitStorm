@@ -31,6 +31,13 @@ targets:
       properties:
         CFBundleDisplayName: HitStorm
         UILaunchScreen: {}
+        # The TV's screen, for iOS 26 and earlier. Later versions use TVOffer.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: TV
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).TVSceneDelegate
         UIBackgroundModes: [audio]
         NSLocalNetworkUsageDescription: HitStorm lets players on your Wi-Fi join the game from their browser.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

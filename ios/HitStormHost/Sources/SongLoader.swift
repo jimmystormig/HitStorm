@@ -5,6 +5,7 @@ import YouTubeKit
 struct PreparedSong {
     let song: Song
     let player: AVPlayer
+    let videoURL: URL?
 }
 
 struct SongLoadError: LocalizedError {
@@ -41,7 +42,10 @@ enum SongLoader {
             .highestAudioBitrateStream()
         else { throw SongLoadError(errorDescription: "No playable audio") }
         try await stream.waitUntilAvailable()
-        return PreparedSong(song: song, player: try await buffer(stream.url))
+        let video = streams.filterVideoOnly()
+            .filter { $0.fileExtension == .mp4 && $0.isNativelyPlayable && ($0.videoResolution ?? 0) <= 1080 }
+            .highestResolutionStream()
+        return PreparedSong(song: song, player: try await buffer(stream.url), videoURL: video?.url)
     }
 
     @MainActor

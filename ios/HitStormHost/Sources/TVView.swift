@@ -1,0 +1,247 @@
+import SwiftUI
+
+/// What everyone sees on the TV. Never shows a song before it has been answered.
+struct TVView: View {
+    @ObservedObject var model: HostModel
+    private static let size = CGSize(width: 1920, height: 1080)
+
+    var body: some View {
+        GeometryReader { geometry in
+            content
+                .frame(width: Self.size.width, height: Self.size.height)
+                .scaleEffect(min(geometry.size.width / Self.size.width, geometry.size.height / Self.size.height))
+                .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+        }
+        .background {
+            ZStack {
+                Color(red: 0.03, green: 0.02, blue: 0.08)
+                GeometryReader { geometry in
+                    RadialGradient(colors: [Color(hue: hue, saturation: 0.8, brightness: 0.55).opacity(0.55), .clear],
+                                   center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: geometry.size.width * 0.62)
+                }
+            }
+            .animation(.easeInOut(duration: 1.5), value: hue)
+        }
+        .ignoresSafeArea()
+        .fontDesign(.rounded)
+    }
+
+    /// Each turn gets its own colour.
+    private var hue: Double { (0.72 + Double(model.game?.turn ?? 0) * 0.13).truncatingRemainder(dividingBy: 1) }
+
+    @ViewBuilder private var content: some View {
+        if let game = model.game {
+            if case .finished(let winners) = game.stage {
+                finished(game, winners)
+            } else {
+                turn(game)
+            }
+        } else {
+            lobby
+        }
+    }
+
+    private func visualizer(_ style: Visualizer.Style) -> some View {
+        Visualizer(style: style, hue: hue, levels: model.songs.levels)
+    }
+
+    // MARK: - Lobby
+
+    private var lobby: some View {
+        ZStack {
+            visualizer(.line).opacity(0.5).frame(height: 420).frame(maxHeight: .infinity, alignment: .bottom)
+            HStack(spacing: 120) {
+                VStack(spacing: 28) {
+                    if let url = model.joinURL {
+                        QRCode(text: url).frame(width: 460, height: 460)
+                        Text(url).font(.system(size: 40, weight: .semibold, design: .monospaced))
+                    } else {
+                        Text("Connect the iPhone to Wi-Fi").font(.system(size: 40))
+                    }
+                }
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("HitStorm").font(.system(size: 130, weight: .heavy))
+                    Text("Scan to join on the same Wi-Fi").font(.system(size: 42)).foregroundStyle(.secondary)
+                    Text("\(model.isPro ? "Pro" : "Classic") · First to \(model.target) cards")
+                        .font(.system(size: 42, weight: .semibold)).foregroundStyle(.yellow)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 20), GridItem(.flexible())], spacing: 20) {
+                        ForEach(model.players) { player in
+                            Text(player.name).font(.system(size: 40, weight: .bold)).lineLimit(1)
+                                .frame(maxWidth: .infinity).frame(height: 84)
+                                .background(.white.opacity(0.12), in: Capsule())
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .frame(height: 400, alignment: .top)
+                }
+                .frame(width: 900)
+            }
+        }
+        .animation(.spring, value: model.players)
+    }
+
+    // MARK: - Turn
+
+    private func turn(_ game: Game) -> some View {
+        ZStack {
+            if case .result(let placement) = game.stage, let video = model.songs.shownVideo {
+                reveal(placement, game, video).transition(.opacity)
+            } else {
+                ZStack(alignment: .top) {
+                    ZStack {
+                        visualizer(.ring)
+                        center(game)
+                    }
+                    .frame(width: 820, height: 820)
+                    HStack(alignment: .top) {
+                        heading(game).frame(width: 520, alignment: .leading)
+                        Spacer()
+                        standings(game, game.players, highlighted: [game.currentPlayer.id]).frame(width: 440)
+                    }
+                    .padding(.top, 56)
+                    timeline(game).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 50)
+                }
+                .padding(.horizontal, 80)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.6), value: model.songs.shownVideo == nil)
+    }
+
+    private func heading(_ game: Game) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(game.currentPlayer.name)'s turn").font(.system(size: 76, weight: .heavy)).lineLimit(2).minimumScaleFactor(0.6)
+            Text(game.notice ?? "First to \(game.target) cards").font(.system(size: 36, weight: .medium))
+                .foregroundStyle(game.notice == nil ? Color.secondary : .yellow)
+        }
+    }
+
+    /// The text in the middle of the ring.
+    @ViewBuilder private func center(_ game: Game) -> some View {
+        VStack(spacing: 2) {
+            switch game.stage {
+            case .naming(let placement, _):
+                Text(String(placement.card.year)).font(.system(size: 140, weight: .heavy))
+                Text("Artist and title?").font(.system(size: 36)).foregroundStyle(.secondary)
+                Text(timerInterval: Date.now...max(.now, model.namingDeadline), countsDown: true)
+                    .font(.system(size: 68, weight: .bold)).monospacedDigit().foregroundStyle(.yellow)
+                    .multilineTextAlignment(.center)
+            case .result(let placement):
+                verdict(placement).font(.system(size: 38, weight: .bold))
+                Text(String(placement.card.year)).font(.system(size: 124, weight: .heavy))
+                Text(placement.card.title).font(.system(size: 40, weight: .bold)).lineLimit(2)
+                Text(placement.card.artist).font(.system(size: 32)).foregroundStyle(.secondary).lineLimit(2)
+                    .frame(width: 270) // The circle is narrower here.
+            default:
+                switch model.songs.phase {
+                case .playing, .ended: Text("?").font(.system(size: 250, weight: .heavy))
+                case .paused: Image(systemName: "pause.fill").font(.system(size: 110))
+                case .failed: Text("The song didn't load").font(.system(size: 34, weight: .semibold))
+                case .idle, .loading: Text("Next song…").font(.system(size: 40, weight: .semibold)).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .multilineTextAlignment(.center).minimumScaleFactor(0.6)
+        .frame(width: 350, height: 360)
+    }
+
+    private func verdict(_ placement: Game.Placement) -> some View {
+        Label(placement.correct ? "Right!" : "Wrong!", systemImage: placement.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+            .foregroundStyle(placement.correct ? .green : .red)
+    }
+
+    // MARK: - Reveal
+
+    private func reveal(_ placement: Game.Placement, _ game: Game, _ video: SongVideo) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            VideoView(player: video.player)
+            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.88), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            visualizer(.line).frame(height: 150).opacity(0.8)
+            HStack(alignment: .bottom, spacing: 50) {
+                Text(String(placement.card.year)).font(.system(size: 190, weight: .heavy)).fixedSize()
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 40) {
+                        Label(placement.correct ? "Right! \(game.currentPlayer.name) keeps the card" : "Wrong! \(game.currentPlayer.name) loses the card",
+                              systemImage: placement.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(placement.correct ? .green : .red)
+                        if let naming = placement.naming { named(naming) }
+                    }
+                    .font(.system(size: 36, weight: .bold))
+                    Text(placement.card.title).font(.system(size: 76, weight: .heavy))
+                    Text(placement.card.artist).font(.system(size: 48, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+                }
+                .lineLimit(1).minimumScaleFactor(0.5)
+            }
+            .shadow(color: .black.opacity(0.7), radius: 12)
+            .padding(.horizontal, 80).padding(.bottom, 120)
+        }
+    }
+
+    private func named(_ naming: Game.Naming) -> some View {
+        HStack(spacing: 24) {
+            Text("Artist \(naming.artistCorrect ? "✓" : "✗")")
+            Text("Title \(naming.titleCorrect ? "✓" : "✗")")
+            if naming.earnedToken { Text("+1 token").foregroundStyle(.yellow) }
+        }
+    }
+
+    // MARK: - Cards and players
+
+    private func timeline(_ game: Game) -> some View {
+        let cards = game.currentPlayer.cards
+        let oneRow = cards.count <= 8
+        let columns = oneRow ? max(cards.count, 1) : (cards.count + 1) / 2
+        var newCard: Card?
+        if case .result(let placement) = game.stage, placement.correct { newCard = placement.card }
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(maximum: 420), spacing: 16), count: columns), spacing: 14) {
+            ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
+                VStack(spacing: 2) {
+                    Text(String(card.year)).font(.system(size: oneRow ? 58 : 36, weight: .heavy))
+                    Text(card.title).font(.system(size: oneRow ? 26 : 20, weight: .semibold)).lineLimit(1)
+                    if oneRow { Text(card.artist).font(.system(size: 22)).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity).frame(height: oneRow ? 180 : 86)
+                .background(.white.opacity(card == newCard ? 0.24 : 0.10), in: RoundedRectangle(cornerRadius: 22))
+                .overlay { if card == newCard { RoundedRectangle(cornerRadius: 22).strokeBorder(.green, lineWidth: 4) } }
+            }
+        }
+        .frame(height: 190)
+    }
+
+    private func standings(_ game: Game, _ players: [Game.Player], highlighted: [String]) -> some View {
+        VStack(spacing: 12) {
+            ForEach(players) { player in
+                let isHighlighted = highlighted.contains(player.id)
+                HStack(spacing: 20) {
+                    Text(player.name).lineLimit(1).opacity(model.isConnected(player.id) ? 1 : 0.4)
+                    Spacer()
+                    if game.isPro {
+                        Label("\(player.tokens)", systemImage: "circle.circle.fill").foregroundStyle(.yellow)
+                    }
+                    Text("\(player.cards.count)").monospacedDigit().frame(minWidth: 50, alignment: .trailing)
+                }
+                .font(.system(size: 38, weight: isHighlighted ? .heavy : .medium))
+                .padding(.horizontal, 26).frame(height: 72)
+                .background(.white.opacity(isHighlighted ? 0.20 : 0.07), in: RoundedRectangle(cornerRadius: 20))
+            }
+        }
+    }
+
+    // MARK: - Finished
+
+    private func finished(_ game: Game, _ winners: [String]) -> some View {
+        ZStack {
+            visualizer(.line).opacity(0.7).frame(height: 420).frame(maxHeight: .infinity, alignment: .bottom)
+            HStack(spacing: 120) {
+                VStack(spacing: 30) {
+                    Image(systemName: "trophy.fill").font(.system(size: 260)).foregroundStyle(.yellow)
+                    Text(game.winnerText(winners)).font(.system(size: 80, weight: .heavy)).multilineTextAlignment(.center)
+                }
+                .frame(width: 900)
+                standings(game, game.players.sorted { $0.cards.count > $1.cards.count }, highlighted: winners).frame(width: 620)
+            }
+        }
+    }
+}

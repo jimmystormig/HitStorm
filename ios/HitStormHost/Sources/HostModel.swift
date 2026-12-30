@@ -10,10 +10,13 @@ struct PlayerInfo: Identifiable, Equatable {
 /// Runs the game: connects the rules, the music and the players.
 @MainActor
 final class HostModel: ObservableObject {
+    static let shared = HostModel()
     static let targets = [5, 10, 15]
     static let maxPlayers = 8
     private static let hostPlayerID = "host"
     private static let resultDuration = Duration.seconds(6)
+    /// Leaves time to enjoy the video on the TV.
+    private static let videoResultDuration = Duration.seconds(12)
     private static let namingSeconds = 45.0
 
     /// `nil` in the lobby.
@@ -25,6 +28,8 @@ final class HostModel: ObservableObject {
     @Published private(set) var joinURL: String?
     @Published var target = 10 { didSet { broadcast() } }
     @Published var isPro = false
+    /// Is the game shown on a TV?
+    @Published var isOnTV = false { didSet { songs.isOnTV = isOnTV } }
     /// When the current player must have named the song.
     @Published private(set) var namingDeadline = Date.distantPast
     @Published var playlistID = SongLibrary.playlists[0].id {
@@ -117,7 +122,8 @@ final class HostModel: ObservableObject {
     }
 
     private func startResultTimer() {
-        startTimer(Self.resultDuration) {
+        let hasVideo = songs.showVideo()
+        startTimer(hasVideo ? Self.videoResultDuration : Self.resultDuration) {
             // A host who pauses the music wants a break, and continues with the button.
             if $0.songs.phase != .paused { $0.nextTurn() }
         }
@@ -318,5 +324,10 @@ final class HostModel: ObservableObject {
 }
 
 extension Game {
+    func winnerText(_ winners: [String]) -> String {
+        let names = players.filter { winners.contains($0.id) }.map(\.name)
+        return names.formatted(.list(type: .and).locale(Locale(identifier: "en"))) + (names.count == 1 ? " wins!" : " share the win!")
+    }
+
     var notice: String? { isTiebreak ? "Tied! Extra round" : isLastRound ? "Last round" : nil }
 }
