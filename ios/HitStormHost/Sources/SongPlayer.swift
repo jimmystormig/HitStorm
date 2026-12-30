@@ -128,11 +128,10 @@ final class SongPlayer {
         player.currentItem?.audioMix = nil
     }
 
-    /// Shows the video as soon as it runs in step with the song. Returns whether there is one.
-    func showVideo() -> Bool {
-        guard let video else { return false }
+    /// Shows the video, if there is one, as soon as it runs in step with the song.
+    func showVideo() {
+        guard let video else { return }
         video.start { [weak self] in if self?.video === video { self?.shownVideo = video } }
-        return true
     }
 
     /// How loud each frequency band is right now, or `nil` when nothing is heard.

@@ -47,6 +47,7 @@ The rules are in `Sources/Game.swift`, with tests in `Tests/`:
 
 - Everyone starts with one card, which counts towards the target of 5, 10 or 15.
 - Place each song on your timeline. A wrong placement loses the card.
+- After the answer the song plays on until the host taps "Next song" or it ends.
 - When someone reaches the target, the round is finished so that everyone gets equally many turns.
 - If the lead is shared after that, everyone plays another round.
 

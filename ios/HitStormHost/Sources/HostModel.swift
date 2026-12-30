@@ -14,9 +14,6 @@ final class HostModel: ObservableObject {
     static let targets = [5, 10, 15]
     static let maxPlayers = 8
     private static let hostPlayerID = "host"
-    private static let resultDuration = Duration.seconds(6)
-    /// Leaves time to enjoy the video on the TV.
-    private static let videoResultDuration = Duration.seconds(12)
     private static let namingSeconds = 45.0
 
     /// `nil` in the lobby.
@@ -40,7 +37,7 @@ final class HostModel: ObservableObject {
     private let page = PlayerPage()
     private let server: GameServer
     private var clientPlayers: [GameServer.ClientID: String] = [:]
-    /// Ends the naming or the result when its time is up.
+    /// Ends the naming when its time is up, or the result after the song has ended.
     private var timer: Task<Void, Never>?
     private var needsServerStart = true
 
@@ -52,6 +49,7 @@ final class HostModel: ObservableObject {
         songs.onChange = { [weak self] in
             self?.objectWillChange.send()
             self?.broadcast()
+            self?.continueIfSongIsOver(after: .seconds(1))
         }
         songs.onOutOfSongs = { [weak self] in self?.endGame() }
         songs.load(playlist.songs)
@@ -108,7 +106,7 @@ final class HostModel: ObservableObject {
             namingDeadline = Date().addingTimeInterval(Self.namingSeconds)
             startTimer(.seconds(Self.namingSeconds)) { $0.name(artist: nil, title: nil, by: playerID) }
         } else {
-            startResultTimer()
+            showResult()
         }
         broadcast()
     }
@@ -117,17 +115,24 @@ final class HostModel: ObservableObject {
 
     private func name(artist: String?, title: String?, by playerID: String) {
         guard game?.name(artist: artist, title: title, by: playerID) != nil else { return }
-        startResultTimer()
+        showResult()
         broadcast()
     }
 
-    private func startResultTimer() {
-        let hasVideo = songs.showVideo()
-        startTimer(hasVideo ? Self.videoResultDuration : Self.resultDuration) {
-            // A host who pauses the music wants a break, and continues with the button.
-            if $0.songs.phase != .paused { $0.nextTurn() }
-        }
+    /// Lets the song and video play on until the host continues or the song ends.
+    private func showResult() {
+        timer?.cancel()
+        songs.showVideo()
+        // Leaves time to read the answer if the song is already over.
+        continueIfSongIsOver(after: .seconds(6))
     }
+
+    private func continueIfSongIsOver(after delay: Duration) {
+        guard case .result = game?.stage, songIsOver else { return }
+        startTimer(delay) { if $0.songIsOver { $0.nextTurn() } }
+    }
+
+    private var songIsOver: Bool { songs.phase == .ended || songs.phase == .failed }
 
     private func startTimer(_ duration: Duration, action: @escaping (HostModel) -> Void) {
         timer?.cancel()

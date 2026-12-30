@@ -248,7 +248,7 @@ private struct GameView: View {
 
     @ViewBuilder private var action: some View {
         if case .result = game.stage {
-            BigButton("Next turn", action: model.nextTurn).padding().background(.ultraThinMaterial)
+            BigButton("Next song", action: model.nextTurn).padding().background(.ultraThinMaterial)
         } else if case .naming = game.stage {
             if model.isHostsTurn {
                 BigButton("Answer") { if let artist, let title { model.nameAsHost(artist: artist, title: title) } }
