@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HitStorm</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100dvh; padding: 20px 20px calc(110px + env(safe-area-inset-bottom)); background: #0f0d1f; color: #fff;
+         font: 17px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px }
+  h1 { margin: 0; text-align: center }
+  h2 { margin: 0; font-size: 26px }
+  h3 { margin: 0 0 8px; font-size: 17px }
+  p { margin: 0 }
+  input, button { font: inherit; padding: 16px; border-radius: 14px; border: 0; width: 100% }
+  button { background: #7c5cff; color: #fff; font-weight: 700; touch-action: manipulation }
+  button:disabled { opacity: .4 }
+  form, #timeline { display: flex; flex-direction: column }
+  form { gap: 12px }
+  #timeline { gap: 6px }
+  .bar { background: #a85a00; padding: 10px; border-radius: 10px; text-align: center }
+  .dim { opacity: .65 }
+  .notice { color: #ffd84d; opacity: 1 }
+  .panel, .card { background: #ffffff18; border-radius: 14px; padding: 12px }
+  .card { display: flex; gap: 14px; align-items: center }
+  .card b { font-size: 20px }
+  .card div { min-width: 0 }
+  .card div * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .card small { opacity: .65 }
+  .gap { background: none; border: 1.5px dashed #a08cff; color: #c3b6ff; padding: 11px; font-weight: 500 }
+  .gap[aria-pressed=true] { background: #7c5cff; border-style: solid; color: #fff }
+  #result { text-align: center }
+  #result b { display: block; font-size: 52px }
+  .choice { background: #ffffff18; font-weight: 500; padding: 12px; margin-bottom: 6px }
+  .choice[aria-pressed=true] { background: #7c5cff }
+  #naming h3 { margin: 10px 0 6px }
+  #spend { display: flex; gap: 8px; margin-bottom: 10px }
+  #spend button { padding: 11px 6px; font-size: 15px; background: #ffffff18 }
+  .tokens { color: #ffd84d; margin-right: 16px }
+  .right { color: #4be08a } .wrong { color: #ff6b7d }
+  ul { list-style: none; margin: 0; padding: 0 }
+  li { display: flex; justify-content: space-between; padding: 6px 0 }
+  .now { font-weight: 700 }
+  #confirm { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); background: #0f0d1fee }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body>
+<h1>HitStorm</h1>
+<p id="offline" class="bar" role="status" hidden>Reconnecting…</p>
+<form id="join">
+  <input id="name" aria-label="Your name" placeholder="Your name" maxlength="20" autocomplete="off" required>
+  <button>Join</button>
+  <p id="error" role="alert" class="wrong"></p>
+</form>
+<div id="heading" role="status" hidden><h2 id="title"></h2><p id="subtitle"></p></div>
+<div id="result" class="panel" hidden><span id="verdict"></span><b id="year"></b><span id="song"></span><p id="named"></p></div>
+<div id="naming" class="panel" hidden>
+  <p id="hint"></p>
+  <div id="choices"><h3>Artist</h3><div id="artists"></div><h3>Title</h3><div id="titles"></div></div>
+</div>
+<section id="table" hidden><div id="spend"><button id="swap">Swap song · 1 token</button><button id="buy">Free card · 3 tokens</button></div><h3 id="whose"></h3><div id="timeline"></div></section>
+<ul id="players" class="panel" hidden></ul>
+<div id="confirm" hidden><button id="place"></button></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+// crypto.randomUUID needs HTTPS, which a page served from a phone doesn't have.
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+const me = localStorage.hitstormId ||= newId();
+let name = localStorage.hitstormName || '';
+let socket, lastSeen = 0, state = null, selected = null, artist = null, title = null, deadline = 0, wantsIn = false;
+
+// ── Connection ──
+function connect() {
+  const ws = socket = new WebSocket(`ws://${location.hostname}:${Number(location.port || 80) + 1}`);
+  lastSeen = Date.now();
+  ws.onopen = () => { $('offline').hidden = true; join(); };
+  ws.onmessage = e => { lastSeen = Date.now(); if (ws === socket) handle(JSON.parse(e.data)); };
+  ws.onclose = () => {
+    if (ws !== socket) return;
+    socket = null;
+    $('offline').hidden = false;
+    draw();
+    setTimeout(connect, 1000);
+  };
+}
+const send = message => { if (socket?.readyState === 1) socket.send(JSON.stringify(message)); };
+const join = () => { if (wantsIn) send({ type: 'join', id: me, name, version: '{{version}}' }); };
+
+// A suspended host never closes the connection, so silence counts as disconnected.
+setInterval(() => {
+  if (!socket) return;
+  if (Date.now() - lastSeen > 7000) { const ws = socket; ws.onclose(); ws.close(); }
+  else send({ type: 'ping' });
+}, 2500);
+
+function handle(message) {
+  // The app was updated while this page was open. The name is saved, so the new page joins by itself.
+  if (message.reload) {
+    localStorage.hitstormName = name;
+    location.reload();
+  } else if (message.type === 'error') {
+    wantsIn = false;
+    state = null;
+    $('error').textContent = message.message;
+    draw();
+  } else if (message.type === 'state') {
+    const count = s => s?.players.find(p => p.id === s.you)?.cards.length;
+    if (message.turn !== state?.turn || message.screen !== 'placing' || count(message) !== count(state)) selected = null;
+    if (message.screen !== 'naming') artist = title = null;
+    if (message.naming) deadline = Date.now() + message.naming.secondsLeft * 1000;
+    state = message;
+    localStorage.hitstormName = name;
+    $('error').textContent = '';
+    draw();
+  }
+}
+
+// ── Drawing ──
+function draw() {
+  for (const id of ['heading', 'result', 'naming', 'table', 'players', 'confirm']) $(id).hidden = true;
+  $('join').hidden = !!state;
+  if (!state) return;
+  const { you, screen, players, audio, target, current, notice, naming, result, winners } = state;
+  const player = players.find(p => p.id === current);
+  const mine = current === you;
+  const ready = ['playing', 'paused', 'ended'].includes(audio) && !!socket;
+
+  $('heading').hidden = $('players').hidden = false;
+  $('title').textContent = {
+    lobby: "You're in!",
+    placing: mine ? 'Your turn' : `${player?.name}'s turn`,
+    naming: mine ? 'Your turn' : `${player?.name}'s turn`,
+    result: mine ? 'Your turn' : `${player?.name}'s turn`,
+    finished: winners?.includes(you) ? (winners.length > 1 ? 'You share the win!' : 'You win!')
+      : `${players.filter(p => winners?.includes(p.id)).map(p => p.name).join(' and ')} ${winners?.length > 1 ? 'share the win' : 'wins'}!`,
+  }[screen];
+  $('subtitle').textContent = screen === 'lobby' ? `Waiting for the host to start · First to ${target} cards`
+    : screen === 'finished' ? 'Waiting for the host'
+    : screen === 'placing' && !ready ? (audio === 'failed' ? 'The song failed to load. The host can try another.' : 'Loading the song…')
+    : notice || `First to ${target} cards`;
+  $('subtitle').className = notice && screen !== 'finished' ? 'notice' : 'dim';
+
+  if (screen === 'result') {
+    $('result').hidden = false;
+    $('verdict').textContent = `${result.correct ? 'Right!' : 'Wrong!'} ${mine ? 'You' : player.name} ${mine ? (result.correct ? 'keep' : 'lose') : (result.correct ? 'keeps' : 'loses')} the card`;
+    $('verdict').className = result.correct ? 'right' : 'wrong';
+    $('year').textContent = result.card.year;
+    $('song').textContent = `${result.card.title} – ${result.card.artist}`;
+    $('named').hidden = result.artistCorrect === undefined;
+    $('named').textContent = `Artist ${result.artistCorrect ? '✓' : '✗'}   Title ${result.titleCorrect ? '✓' : '✗'}${result.earnedToken ? '   +1 token' : ''}`;
+    $('named').className = result.earnedToken ? 'notice' : '';
+  }
+  if (screen === 'naming') {
+    $('naming').hidden = false;
+    $('choices').hidden = !naming.choices;
+    tick();
+    if (naming.choices) {
+      $('artists').replaceChildren(...drawChoices(naming.choices.artists, artist, choice => artist = choice));
+      $('titles').replaceChildren(...drawChoices(naming.choices.titles, title, choice => title = choice));
+      $('confirm').hidden = false;
+      $('place').textContent = 'Answer';
+      $('place').disabled = !artist || !title || !socket;
+    }
+  }
+  if (['placing', 'naming', 'result'].includes(screen)) {
+    // On your own turn you choose a place. Otherwise you can study your own cards while you wait.
+    const cards = players.find(p => p.id === you)?.cards ?? [];
+    const choosing = mine && screen === 'placing';
+    const tokens = players.find(p => p.id === you)?.tokens;
+    $('table').hidden = false;
+    $('spend').hidden = !choosing || tokens === undefined;
+    $('swap').disabled = !ready || tokens < 1;
+    $('buy').disabled = !ready || tokens < 3;
+    $('whose').textContent = choosing ? 'Where does this song belong?' : 'Your timeline';
+    $('timeline').replaceChildren(...drawTimeline(cards, choosing));
+    if (choosing) {
+      $('confirm').hidden = false;
+      $('place').textContent = selected === null ? 'Choose a place' : 'Place here';
+      $('place').disabled = selected === null || !ready;
+    }
+  }
+  $('players').replaceChildren(...players.map(p => {
+    const row = el('li', '', p.id === current && screen !== 'finished' ? 'now' : '');
+    row.append(el('span', p.name + (p.id === you ? ' (you)' : '') + (p.connected ? '' : ' · disconnected')));
+    if (screen !== 'lobby') {
+      const score = el('span', '');
+      if (p.tokens !== undefined) score.append(el('span', `◉ ${p.tokens}`, 'tokens'));
+      score.append(p.cards.length);
+      row.append(score);
+    }
+    return row;
+  }));
+}
+
+function drawChoices(choices, chosen, choose) {
+  return choices.map(choice => {
+    const button = el('button', choice, 'choice');
+    button.setAttribute('aria-pressed', choice === chosen);
+    button.onclick = () => { choose(choice); draw(); };
+    return button;
+  });
+}
+
+function tick() {
+  if (state?.screen !== 'naming') return;
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const who = state.current === state.you ? 'Name both to earn a token' : `${state.players.find(p => p.id === state.current)?.name} is naming the song`;
+  $('hint').textContent = `Right! It's from ${state.naming.year}. ${who} · ${left} s`;
+}
+setInterval(tick, 500);
+
+function drawTimeline(cards, choosing) {
+  const items = [];
+  for (let i = 0; i <= cards.length; i++) {
+    if (choosing) {
+      const gap = el('button', i === 0 ? `Before ${cards[0].year}` : i === cards.length ? `After ${cards[i - 1].year}`
+        : `${cards[i - 1].year} – ${cards[i].year}`, 'gap');
+      gap.setAttribute('aria-pressed', selected === i);
+      gap.onclick = () => { selected = i; draw(); };
+      items.push(gap);
+    }
+    if (i === cards.length) break;
+    const row = el('div', '', 'card'), text = el('div', '');
+    text.append(el('span', cards[i].title), el('small', cards[i].artist));
+    row.append(el('b', cards[i].year), text);
+    items.push(row);
+  }
+  return items;
+}
+
+$('place').onclick = () => {
+  const { turn, screen, players, you } = state;
+  if (screen === 'naming') send({ type: 'name', turn, artist, title });
+  else if (selected !== null) send({ type: 'place', turn, position: selected, cards: players.find(p => p.id === you).cards.length });
+};
+$('swap').onclick = () => send({ type: 'swap', turn: state.turn });
+$('buy').onclick = () => send({ type: 'buy', turn: state.turn });
+$('join').onsubmit = e => {
+  e.preventDefault();
+  name = $('name').value.trim();
+  if (!name) return;
+  wantsIn = true;
+  socket ? join() : connect();
+};
+$('name').value = name;
+if (name) { wantsIn = true; connect(); }
+</script>
+</body>
+</html>

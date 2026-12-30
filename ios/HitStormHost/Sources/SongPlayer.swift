@@ -1,0 +1,176 @@
+import AVFoundation
+import Combine
+import MediaPlayer
+
+/// Plays random songs from a playlist, keeping the next one buffered while the current one plays.
+@MainActor
+final class SongPlayer {
+    enum Phase: String, Encodable {
+        case idle, loading, playing, paused, ended, failed
+    }
+
+    private(set) var phase: Phase = .idle {
+        didSet {
+            guard phase != oldValue else { return }
+            updateNowPlaying()
+            onChange?()
+        }
+    }
+    private(set) var current: Song?
+    private(set) var problem: String?
+
+    var onChange: (() -> Void)?
+    var onOutOfSongs: (() -> Void)?
+
+    private var queue: [Song] = []
+    private var upcoming: Task<PreparedSong, Error>?
+    private var starting: Task<Void, Never>?
+    private var player = AVPlayer()
+    private var subscriptions = Set<AnyCancellable>()
+    private var songNumber = 0
+    private var requestedAt: Date?
+
+    init() {
+        // Set before any song is buffered, so that its player gets the right audio route.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
+        setUpRemoteControls()
+    }
+
+    /// Stops the music and starts over with these songs in random order.
+    func load(_ songs: [Song]) {
+        stop()
+        upcoming?.cancel()
+        upcoming = nil
+        songNumber = 0
+        queue = songs.shuffled()
+        // Wait a little, so that browsing the playlists doesn't send a request to YouTube for each one.
+        prepareUpcoming(after: .seconds(1))
+    }
+
+    /// Takes songs that won't be played. The next few are left alone since they may be loading.
+    func draw(_ count: Int) -> [Song]? {
+        guard queue.count >= count + SongLoader.maxCandidates else { return nil }
+        defer { queue.removeLast(count) }
+        return queue.suffix(count)
+    }
+
+    func playNext() {
+        stop()
+        if upcoming == nil { prepareUpcoming() }
+        guard let upcoming else { onOutOfSongs?(); return }
+        problem = nil
+        requestedAt = Date()
+        phase = .loading
+        starting = Task {
+            do {
+                let prepared = try await upcoming.value
+                guard !Task.isCancelled else { return }
+                try AVAudioSession.sharedInstance().setActive(true)
+                songNumber += 1
+                current = prepared.song
+                player = prepared.player
+                observePlayer()
+                player.play()
+                prepareUpcoming()
+            } catch {
+                if !Task.isCancelled { fail(error) }
+            }
+        }
+    }
+
+    func togglePlayback() {
+        guard current != nil, phase != .failed else { return }
+        if phase == .ended { player.seek(to: .zero) }
+        player.timeControlStatus == .paused ? player.play() : player.pause()
+    }
+
+    func stop() {
+        starting?.cancel()
+        subscriptions = []
+        player.pause()
+        current = nil
+        phase = .idle
+    }
+
+    private func prepareUpcoming(after delay: Duration = .zero) {
+        let candidates = Array(queue.prefix(SongLoader.maxCandidates))
+        guard !candidates.isEmpty else { upcoming = nil; return }
+        upcoming = Task {
+            do {
+                try await Task.sleep(for: delay)
+                let prepared = try await SongLoader.prepareFirst(of: candidates)
+                try Task.checkCancellation()
+                // Also removes the songs before it, which failed.
+                if let index = queue.firstIndex(of: prepared.song) { queue.removeFirst(index + 1) }
+                return prepared
+            } catch {
+                if !Task.isCancelled {
+                    // Forget these songs, so that the next attempt uses others.
+                    queue.removeFirst(min(candidates.count, queue.count))
+                    upcoming = nil
+                }
+                throw error
+            }
+        }
+    }
+
+    private func fail(_ error: Error) {
+        player.pause()
+        problem = "Couldn't load a song: \(error.localizedDescription)"
+        phase = .failed
+    }
+
+    private func observePlayer() {
+        subscriptions = []
+        player.publisher(for: \.timeControlStatus)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                guard let self, self.current != nil, self.phase != .failed else { return }
+                switch status {
+                case .playing:
+                    self.phase = .playing
+                    if let requestedAt = self.requestedAt {
+                        print(String(format: "[start] song %d after %.2f s", self.songNumber, Date().timeIntervalSince(requestedAt)))
+                        self.requestedAt = nil
+                    }
+                // The player also reports `paused` for a moment while a new song is starting.
+                case .paused: if self.phase == .playing { self.phase = .paused }
+                default: break
+                }
+            }
+            .store(in: &subscriptions)
+        player.publisher(for: \.currentItem?.status)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                guard let self, status == .failed, let error = self.player.currentItem?.error else { return }
+                self.fail(error)
+            }
+            .store(in: &subscriptions)
+        NotificationCenter.default
+            .publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: player.currentItem)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.phase = .ended }
+            .store(in: &subscriptions)
+    }
+
+    private func setUpRemoteControls() {
+        let commands = MPRemoteCommandCenter.shared()
+        commands.playCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { if self?.current != nil { self?.player.play() } }
+            return .success
+        }
+        commands.pauseCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.player.pause() }
+            return .success
+        }
+    }
+
+    /// Lock screen, Control Center and AirPlay receivers show this, so it must not give the song away.
+    private func updateNowPlaying() {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = current == nil ? nil : [
+            MPMediaItemPropertyTitle: "Song \(songNumber)",
+            MPMediaItemPropertyArtist: "HitStorm",
+            MPNowPlayingInfoPropertyPlaybackRate: phase == .playing ? 1.0 : 0.0,
+        ]
+    }
+}

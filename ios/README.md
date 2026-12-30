@@ -1,0 +1,49 @@
+# HitStorm for iOS
+
+Everything belonging to the native app lives in this folder.
+
+- `HitStormHost/`: the host app. The iPhone plays the songs, runs the game and serves the
+  browser players itself, so no Mac server is needed. Classic and Pro mode.
+- `YouTubeKitProbe/`: macOS command-line tool that checks whether YouTubeKit can
+  play the songs in `data/playlists`. Extraction is local only (no remote server).
+
+```bash
+cd ios/YouTubeKitProbe
+xcrun --toolchain XcodeDefault swift run -c release YouTubeKitProbe ../../data/playlists/sommarhits.json --every 4 --play 2
+```
+
+`--every N` tests every Nth song, and `--offset N` picks which one to start from, so a
+playlist can be split over parallel runs. `--play N` also plays the first N working songs, muted.
+
+Use Xcode's own Swift, as above. A separately installed Swift (for example from swiftly) may
+not match the Xcode SDK and then fails to build `Foundation`.
+
+## Running the host app
+
+Open `HitStormHost/HitStormHost.xcodeproj`, choose your team under Signing & Capabilities,
+pick your iPhone and press Run. Players on the same Wi-Fi scan the QR code.
+
+The project file is generated from `project.yml`. After adding files or changing settings, run
+`xcodegen` in `HitStormHost/` (and put your team in `project.yml` so that it is kept).
+
+Ports: 8080 serves the player page, 8081 the WebSocket.
+
+### Rules
+
+The rules are in `Sources/Game.swift`, with tests in `Tests/`:
+
+- Everyone starts with one card, which counts towards the target of 5, 10 or 15.
+- Place each song on your timeline. A wrong placement loses the card.
+- When someone reaches the target, the round is finished so that everyone gets equally many turns.
+- If the lead is shared after that, everyone plays another round.
+
+Pro mode adds tokens:
+
+- After a right placement you have 45 seconds to pick the artist and title. Both right earns a token (at most 5).
+- On your turn, before placing, 1 token swaps the song and 3 tokens give you a card for free.
+
+Run the tests with:
+
+```bash
+xcodebuild test -project HitStormHost.xcodeproj -scheme HitStormHost -destination 'platform=iOS Simulator,name=iPhone 17'
+```

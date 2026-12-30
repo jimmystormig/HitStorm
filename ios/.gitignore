@@ -1,0 +1,5 @@
+# Swift / Xcode build output
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/

@@ -1,0 +1,55 @@
+name: HitStormHost
+options:
+  bundleIdPrefix: se.stormig
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  YouTubeKit:
+    url: https://github.com/alexeichhorn/YouTubeKit.git
+    exactVersion: 0.4.12
+targets:
+  HitStormHost:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: Resources
+        buildPhase: resources
+      - path: ../../data/playlists
+        name: Playlists
+        buildPhase: resources
+    dependencies:
+      - package: YouTubeKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.stormig.hitstorm.host
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: HitStorm
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        NSLocalNetworkUsageDescription: HitStorm lets players on your Wi-Fi join the game from their browser.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  # Compiles the rules directly, so the tests don't need to start the app.
+  HitStormHostTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - Sources/Game.swift
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  HitStormHost:
+    build:
+      targets:
+        HitStormHost: all
+        HitStormHostTests: [test]
+    test:
+      targets: [HitStormHostTests]
