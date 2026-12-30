@@ -3,6 +3,30 @@ import AVKit
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
+/// Shows in Pro mode whether the artist and the title were right. Scales with the font.
+struct NamingMarks: View {
+    let naming: Game.Naming
+
+    var body: some View {
+        HStack(spacing: 12) {
+            mark("Artist", naming.artistCorrect)
+            mark("Title", naming.titleCorrect)
+            if naming.earnedToken { Text("+1 token").foregroundStyle(.yellow) }
+        }
+        .fontWeight(.bold)
+        .lineLimit(1)
+    }
+
+    private func mark(_ name: String, _ isRight: Bool) -> some View {
+        Text("\(Image(systemName: isRight ? "checkmark" : "xmark")) \(name)")
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14).padding(.vertical, 5)
+            // Dark enough for white text.
+            .background(isRight ? Color(red: 0.08, green: 0.52, blue: 0.27) : Color(red: 0.80, green: 0.16, blue: 0.22), in: Capsule())
+            .accessibilityLabel("\(name) \(isRight ? "right" : "wrong")")
+    }
+}
+
 struct BigButton: View {
     let title: String
     let action: () -> Void

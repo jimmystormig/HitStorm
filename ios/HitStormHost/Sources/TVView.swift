@@ -165,7 +165,7 @@ struct TVView: View {
                         Label(placement.correct ? "Right! \(game.currentPlayer.name) keeps the card" : "Wrong! \(game.currentPlayer.name) loses the card",
                               systemImage: placement.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .foregroundStyle(placement.correct ? .green : .red)
-                        if let naming = placement.naming { named(naming) }
+                        if let naming = placement.naming { NamingMarks(naming: naming) }
                     }
                     .font(.system(size: 36, weight: .bold))
                     Text(placement.card.title).font(.system(size: 76, weight: .heavy))
@@ -175,14 +175,6 @@ struct TVView: View {
             }
             .shadow(color: .black.opacity(0.7), radius: 12)
             .padding(.horizontal, 80).padding(.bottom, 120)
-        }
-    }
-
-    private func named(_ naming: Game.Naming) -> some View {
-        HStack(spacing: 24) {
-            Text("Artist \(naming.artistCorrect ? "✓" : "✗")")
-            Text("Title \(naming.titleCorrect ? "✓" : "✗")")
-            if naming.earnedToken { Text("+1 token").foregroundStyle(.yellow) }
         }
     }
 
@@ -196,6 +188,9 @@ struct TVView: View {
                     Text("Who is it, and what's the song?").font(.system(size: 40, weight: .heavy))
                 } else {
                     Text("\(game.currentPlayer.name)'s timeline").font(.system(size: 40, weight: .heavy))
+                    if case .result(let placement) = game.stage, let naming = placement.naming {
+                        NamingMarks(naming: naming).font(.system(size: 34))
+                    }
                     if game.stage == .placing {
                         Text("Where does this song belong?").font(.system(size: 32, weight: .medium)).foregroundStyle(.secondary)
                     }

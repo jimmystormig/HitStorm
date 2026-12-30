@@ -280,9 +280,7 @@ private struct ResultView: View {
             Text(placement.card.title).font(.headline)
             Text(placement.card.artist).foregroundStyle(.secondary)
             if let naming = placement.naming {
-                Text("Artist \(naming.artistCorrect ? "✓" : "✗")   Title \(naming.titleCorrect ? "✓" : "✗")")
-                    .accessibilityLabel("Artist \(naming.artistCorrect ? "right" : "wrong"), title \(naming.titleCorrect ? "right" : "wrong")")
-                if naming.earnedToken { Text("+1 token").bold().foregroundStyle(.yellow) }
+                NamingMarks(naming: naming).padding(.top, 8)
             }
         }
         .multilineTextAlignment(.center)

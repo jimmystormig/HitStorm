@@ -31,6 +31,8 @@
   .gap[aria-pressed=true] { background: #7c5cff; border-style: solid; color: #fff }
   #result { text-align: center }
   #result b { display: block; font-size: 52px }
+  #named { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; font-weight: 700 }
+  .mark { padding: 5px 14px; border-radius: 99px } .yes { background: #148545 } .no { background: #cc2938 }
   .choice { background: #ffffff18; font-weight: 500; padding: 12px; margin-bottom: 6px }
   .choice[aria-pressed=true] { background: #7c5cff }
   #naming h3 { margin: 10px 0 6px }
@@ -149,8 +151,9 @@ function draw() {
     $('year').textContent = result.card.year;
     $('song').textContent = `${result.card.title} – ${result.card.artist}`;
     $('named').hidden = result.artistCorrect === undefined;
-    $('named').textContent = `Artist ${result.artistCorrect ? '✓' : '✗'}   Title ${result.titleCorrect ? '✓' : '✗'}${result.earnedToken ? '   +1 token' : ''}`;
-    $('named').className = result.earnedToken ? 'notice' : '';
+    const mark = (name, right) => el('span', `${right ? '✓' : '✗'} ${name}`, `mark ${right ? 'yes' : 'no'}`);
+    $('named').replaceChildren(mark('Artist', result.artistCorrect), mark('Title', result.titleCorrect));
+    if (result.earnedToken) $('named').append(el('span', '+1 token', 'notice'));
   }
   if (screen === 'naming') {
     $('naming').hidden = false;
