@@ -24,6 +24,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.stormig.hitstorm.host
         SWIFT_VERSION: "5.0"
+        SWIFT_EMIT_LOC_STRINGS: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
     info:
@@ -48,6 +49,8 @@ targets:
     sources:
       - Tests
       - Sources/Game.swift
+      - Sources/Song.swift
+      - Sources/SongQueue.swift
     settings:
       base:
         SWIFT_VERSION: "5.0"

@@ -1,0 +1,22 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HitStorm lets players on your Wi-Fi join the game from their browser."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HitStorm låter spelare på ditt wifi gå med i spelet från sin webbläsare."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

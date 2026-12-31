@@ -61,7 +61,34 @@ struct StateMessage: Encodable {
 struct PongMessage: Encodable { let type = "pong" }
 struct ErrorMessage: Encodable {
     let type = "error"
+    /// A `JoinError`, or a text for a page that is about to reload.
     let message: String
     /// The page is from another version of the app.
     var reload: Bool?
+}
+
+// Sent to the browsers by name, since each player's browser shows them in its own language.
+
+enum Notice: String {
+    case tiebreak, lastRound
+
+    var text: String {
+        switch self {
+        case .tiebreak: String(localized: "Tied! Extra round")
+        case .lastRound: String(localized: "Last round")
+        }
+    }
+}
+
+enum JoinError: String {
+    case noName, nameTaken, gameInProgress, gameFull
+
+    var text: String {
+        switch self {
+        case .noName: String(localized: "Enter a name")
+        case .nameTaken: String(localized: "That name is already taken")
+        case .gameInProgress: String(localized: "A game is in progress. Join again when it's over.")
+        case .gameFull: String(localized: "The game is full")
+        }
+    }
 }

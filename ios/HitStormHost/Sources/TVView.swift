@@ -61,9 +61,9 @@ struct TVView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("HitStorm").font(.system(size: 130, weight: .heavy))
+                    Text(verbatim: "HitStorm").font(.system(size: 130, weight: .heavy))
                     Text("Scan to join on the same Wi-Fi").font(.system(size: 42)).foregroundStyle(.secondary)
-                    Text("\(model.isPro ? "Pro" : "Classic") · First to \(model.target) cards")
+                    Text(model.isPro ? "Pro · First to \(model.target) cards" : "Classic · First to \(model.target) cards")
                         .font(.system(size: 42, weight: .semibold)).foregroundStyle(.yellow)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 20), GridItem(.flexible())], spacing: 20) {
                         ForEach(model.players) { player in
@@ -112,7 +112,7 @@ struct TVView: View {
     private func heading(_ game: Game) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(game.currentPlayer.name)'s turn").font(.system(size: 76, weight: .heavy)).lineLimit(2).minimumScaleFactor(0.6)
-            Text(game.notice ?? "First to \(game.target) cards").font(.system(size: 36, weight: .medium))
+            Text(game.subtitle).font(.system(size: 36, weight: .medium))
                 .foregroundStyle(game.notice == nil ? Color.secondary : .yellow)
         }
     }
@@ -135,7 +135,7 @@ struct TVView: View {
                     .frame(width: 270) // The circle is narrower here.
             default:
                 switch model.songs.phase {
-                case .playing, .ended: Text("?").font(.system(size: 250, weight: .heavy))
+                case .playing, .ended: Text(verbatim: "?").font(.system(size: 250, weight: .heavy))
                 case .paused: Image(systemName: "pause.fill").font(.system(size: 110))
                 case .failed: Text("The song didn't load").font(.system(size: 34, weight: .semibold))
                 case .idle, .loading: Text("Next song…").font(.system(size: 40, weight: .semibold)).foregroundStyle(.secondary)
@@ -212,7 +212,7 @@ struct TVView: View {
         .animation(.easeOut(duration: 0.2), value: model.pick)
     }
 
-    private func options(_ heading: String, _ choices: [String], selected: String?) -> some View {
+    private func options(_ heading: LocalizedStringKey, _ choices: [String], selected: String?) -> some View {
         HStack(spacing: 20) {
             Text(heading).font(.system(size: 34, weight: .bold)).foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
             ForEach(choices, id: \.self) { choice in
@@ -269,8 +269,8 @@ struct TVView: View {
     private func gap(_ position: Int, _ cards: [Card], oneRow: Bool) -> some View {
         let isSelected = model.pick.position == position
         let shape = RoundedRectangle(cornerRadius: 18)
-        let label = position == 0 ? "Before\n\(cards[0].year)"
-            : position == cards.count ? "After\n\(cards[position - 1].year)"
+        let label = position == 0 ? String(localized: "Before \(String(cards[0].year))").replacing(" ", with: "\n")
+            : position == cards.count ? String(localized: "After \(String(cards[position - 1].year))").replacing(" ", with: "\n")
             : "\(cards[position - 1].year) –\n\(cards[position].year)"
         return Text(label).font(.system(size: oneRow ? 26 : 20, weight: .semibold)).multilineTextAlignment(.center)
             .minimumScaleFactor(0.7)
@@ -289,9 +289,9 @@ struct TVView: View {
                     Text(player.name).lineLimit(1).opacity(model.isConnected(player.id) ? 1 : 0.4)
                     Spacer()
                     if game.isPro {
-                        Label("\(player.tokens)", systemImage: "circle.circle.fill").foregroundStyle(.yellow)
+                        Label(String(player.tokens), systemImage: "circle.circle.fill").foregroundStyle(.yellow)
                     }
-                    Text("\(player.cards.count)").monospacedDigit().frame(minWidth: 50, alignment: .trailing)
+                    Text(String(player.cards.count)).monospacedDigit().frame(minWidth: 50, alignment: .trailing)
                 }
                 .font(.system(size: 38, weight: isHighlighted ? .heavy : .medium))
                 .padding(.horizontal, 26).frame(height: 72)

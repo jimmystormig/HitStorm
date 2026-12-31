@@ -9,8 +9,8 @@ struct NamingMarks: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            mark("Artist", naming.artistCorrect)
-            mark("Title", naming.titleCorrect)
+            mark(String(localized: "Artist"), naming.artistCorrect)
+            mark(String(localized: "Title"), naming.titleCorrect)
             if naming.earnedToken { Text("+1 token").foregroundStyle(.yellow) }
         }
         .fontWeight(.bold)
@@ -18,20 +18,20 @@ struct NamingMarks: View {
     }
 
     private func mark(_ name: String, _ isRight: Bool) -> some View {
-        Text("\(Image(systemName: isRight ? "checkmark" : "xmark")) \(name)")
+        (Text(Image(systemName: isRight ? "checkmark" : "xmark")) + Text(verbatim: " \(name)"))
             .foregroundStyle(.white)
             .padding(.horizontal, 14).padding(.vertical, 5)
             // Dark enough for white text.
             .background(isRight ? Color(red: 0.08, green: 0.52, blue: 0.27) : Color(red: 0.80, green: 0.16, blue: 0.22), in: Capsule())
-            .accessibilityLabel("\(name) \(isRight ? "right" : "wrong")")
+            .accessibilityLabel(isRight ? "\(name) right" : "\(name) wrong")
     }
 }
 
 struct BigButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let action: () -> Void
 
-    init(_ title: String, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
         self.title = title
         self.action = action
     }
@@ -116,8 +116,8 @@ struct SoundOutput: View {
 
     private static var current: String {
         guard let output = AVAudioSession.sharedInstance().currentRoute.outputs.first,
-              output.portType != .builtInSpeaker else { return "Sound on this iPhone" }
-        return "Sound on \(output.portName)"
+              output.portType != .builtInSpeaker else { return String(localized: "Sound on this iPhone") }
+        return String(localized: "Sound on \(output.portName)")
     }
 }
 

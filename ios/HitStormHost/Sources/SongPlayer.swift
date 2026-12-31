@@ -43,7 +43,12 @@ final class SongPlayer {
     var onChange: (() -> Void)?
     var onOutOfSongs: (() -> Void)?
 
-    private var queue: [Song] = []
+    /// Years that the next song shouldn't be from, if possible.
+    var yearsToAvoid: (() -> Set<Int>)?
+
+    private var queue = SongQueue()
+    /// The songs that the next one is being picked from.
+    private var candidates: [Song] = []
     private var upcoming: Task<PreparedSong, Error>?
     private var starting: Task<Void, Never>?
     private var player = AVPlayer()
@@ -63,16 +68,17 @@ final class SongPlayer {
         upcoming?.cancel()
         (upcoming, upcomingSong, upcomingVideo) = (nil, nil, nil)
         songNumber = 0
-        queue = songs.shuffled()
+        queue = SongQueue(songs)
+        candidates = []
         // Wait a little, so that browsing the playlists doesn't send a request to YouTube for each one.
         prepareUpcoming(after: .seconds(1))
     }
 
-    /// Takes songs that won't be played. The next few are left alone since they may be loading.
-    func draw(_ count: Int) -> [Song]? {
+    /// Takes songs that won't be played, preferably from other years than `years`, the current song and the next one.
+    func draw(_ count: Int, avoiding years: Set<Int> = []) -> [Song]? {
         guard queue.count >= count + SongLoader.maxCandidates else { return nil }
-        defer { queue.removeLast(count) }
-        return queue.suffix(count)
+        let years = years.union((candidates + [current, upcomingSong?.song].compactMap { $0 }).map(\.year))
+        return (0..<count).compactMap { _ in queue.draw(avoiding: years, except: candidates) }
     }
 
     func playNext() {
@@ -156,7 +162,10 @@ final class SongPlayer {
     }
 
     private func prepareUpcoming(after delay: Duration = .zero) {
-        let candidates = Array(queue.prefix(SongLoader.maxCandidates))
+        // The current song may end up on the same timeline.
+        let years = (yearsToAvoid?() ?? []).union([current?.year].compactMap { $0 })
+        let candidates = queue.next(SongLoader.maxCandidates, avoiding: years)
+        self.candidates = candidates
         guard !candidates.isEmpty else { upcoming = nil; return }
         upcoming = Task {
             do {
@@ -164,14 +173,16 @@ final class SongPlayer {
                 let prepared = try await SongLoader.prepareFirst(of: candidates)
                 try Task.checkCancellation()
                 // Also removes the songs before it, which failed.
-                if let index = queue.firstIndex(of: prepared.song) { queue.removeFirst(index + 1) }
+                queue.remove(candidates.prefix { $0 != prepared.song } + [prepared.song])
+                self.candidates = []
                 upcomingSong = prepared
                 loadUpcomingVideo()
                 return prepared
             } catch {
                 if !Task.isCancelled {
                     // Forget these songs, so that the next attempt uses others.
-                    queue.removeFirst(min(candidates.count, queue.count))
+                    queue.remove(candidates)
+                    self.candidates = []
                     upcoming = nil
                 }
                 throw error
@@ -181,7 +192,7 @@ final class SongPlayer {
 
     private func fail(_ error: Error) {
         player.pause()
-        problem = "Couldn't load a song: \(error.localizedDescription)"
+        problem = String(localized: "Couldn't load a song: \(error.localizedDescription)")
         phase = .failed
     }
 
@@ -233,7 +244,7 @@ final class SongPlayer {
     /// Lock screen, Control Center and AirPlay receivers show this, so it must not give the song away.
     private func updateNowPlaying() {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = current == nil ? nil : [
-            MPMediaItemPropertyTitle: "Song \(songNumber)",
+            MPMediaItemPropertyTitle: String(localized: "Song \(songNumber)"),
             MPMediaItemPropertyArtist: "HitStorm",
             MPNowPlayingInfoPropertyPlaybackRate: phase == .playing ? 1.0 : 0.0,
         ]

@@ -31,6 +31,12 @@ final class GameTests: XCTestCase {
         }
     }
 
+    func testRemembersTheYearsOfLostCards() {
+        var game = game("A", "B")
+        play(&game, correct: false)
+        XCTAssertEqual(game.players.map(\.years), [[1990, 2000], [1990]])
+    }
+
     func testRejectsInvalidPlacements() {
         var game = game("A", "B")
         XCTAssertNil(game.place(card(2000), at: 1, by: "B"), "not B's turn")

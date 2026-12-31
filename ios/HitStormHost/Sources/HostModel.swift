@@ -68,6 +68,11 @@ final class HostModel: ObservableObject {
             self?.continueIfSongIsOver(after: .seconds(1))
         }
         songs.onOutOfSongs = { [weak self] in self?.endGame() }
+        // The next song is for the next player, or for the current one after a swap.
+        songs.yearsToAvoid = { [weak self] in
+            guard let game = self?.game else { return [] }
+            return game.currentPlayer.years.union(game.nextPlayer.years)
+        }
         songs.load(playlist.songs)
     }
 
@@ -95,7 +100,7 @@ final class HostModel: ObservableObject {
     func startGame() {
         guard game == nil, !players.isEmpty else { return }
         guard let cards = songs.draw(players.count) else {
-            problem = "This playlist has too few songs"
+            problem = String(localized: "This playlist has too few songs")
             return
         }
         problem = nil
@@ -183,9 +188,9 @@ final class HostModel: ObservableObject {
     }
 
     private func buyCard(by playerID: String) {
-        guard canPlace, game?.canSpend(Game.cardCost, by: playerID) == true,
-              let card = songs.draw(1)?.first?.card else { return }
-        _ = game?.buy(card, by: playerID)
+        guard canPlace, let game, game.canSpend(Game.cardCost, by: playerID),
+              let card = songs.draw(1, avoiding: game.currentPlayer.years)?.first?.card else { return }
+        _ = self.game?.buy(card, by: playerID)
         broadcast()
     }
 
@@ -250,7 +255,7 @@ final class HostModel: ObservableObject {
 
     func joinAsHost(name: String) {
         guard !hostHasJoined else { return }
-        problem = add(id: Self.hostPlayerID, name: name).error
+        problem = add(id: Self.hostPlayerID, name: name).error?.text
     }
 
     func leaveAsHost() {
@@ -260,9 +265,9 @@ final class HostModel: ObservableObject {
     }
 
     /// Adds a player, or finds the one they already are. Returns the player's id, or why it isn't possible.
-    private func add(id: String, name: String) -> (id: String?, error: String?) {
+    private func add(id: String, name: String) -> (id: String?, error: JoinError?) {
         let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
-        guard !name.isEmpty else { return (nil, "Enter a name") }
+        guard !name.isEmpty else { return (nil, .noName) }
 
         if let index = players.firstIndex(where: { $0.id == id }) {
             players[index].connected = true
@@ -270,12 +275,12 @@ final class HostModel: ObservableObject {
         }
         if let index = players.firstIndex(where: { $0.name.lowercased() == name.lowercased() }) {
             // Someone who switched browser or phone can take their place back.
-            guard !players[index].connected else { return (nil, "That name is already taken") }
+            guard !players[index].connected else { return (nil, .nameTaken) }
             players[index].connected = true
             return (players[index].id, nil)
         }
-        guard game == nil else { return (nil, "A game is in progress. Join again when it's over.") }
-        guard players.count < Self.maxPlayers else { return (nil, "The game is full") }
+        guard game == nil else { return (nil, .gameInProgress) }
+        guard players.count < Self.maxPlayers else { return (nil, .gameFull) }
         players.append(PlayerInfo(id: id, name: name))
         broadcast()
         return (id, nil)
@@ -293,7 +298,7 @@ final class HostModel: ObservableObject {
             guard let id = message.id, (8...64).contains(id.count) else { return }
             let added = add(id: id, name: message.name ?? "")
             guard let player = added.id else {
-                return server.send(ErrorMessage(message: added.error ?? "Couldn't join"), to: client)
+                return server.send(ErrorMessage(message: (added.error ?? .gameFull).rawValue), to: client)
             }
             clientPlayers[client] = player
             broadcast()
@@ -370,15 +375,19 @@ final class HostModel: ObservableObject {
         return StateMessage(you: "", screen: screen, players: game.players.map {
             .init(id: $0.id, name: $0.name, connected: isConnected($0.id), cards: $0.cards, tokens: game.isPro ? $0.tokens : nil)
         }, audio: songs.phase, target: game.target, turn: game.turn, current: game.currentPlayer.id,
-           notice: game.notice, naming: naming, result: result, winners: winners)
+           notice: game.notice?.rawValue, naming: naming, result: result, winners: winners)
     }
 }
 
 extension Game {
     func winnerText(_ winners: [String]) -> String {
         let names = players.filter { winners.contains($0.id) }.map(\.name)
-        return names.formatted(.list(type: .and).locale(Locale(identifier: "en"))) + (names.count == 1 ? " wins!" : " share the win!")
+        let list = names.formatted(.list(type: .and))
+        return names.count == 1 ? String(localized: "\(list) wins!") : String(localized: "\(list) share the win!")
     }
 
-    var notice: String? { isTiebreak ? "Tied! Extra round" : isLastRound ? "Last round" : nil }
+    var notice: Notice? { isTiebreak ? .tiebreak : isLastRound ? .lastRound : nil }
+
+    /// What is said below whose turn it is.
+    var subtitle: String { notice?.text ?? String(localized: "First to \(target) cards") }
 }

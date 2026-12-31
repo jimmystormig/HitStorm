@@ -42,6 +42,6 @@ enum SongLibrary {
         // The same song can be in several playlists, sometimes with different videos.
         var seen = Set<String>()
         let all = playlists.flatMap(\.songs).filter { seen.insert("\($0.title)|\($0.artist)".lowercased()).inserted }
-        return [Playlist(id: "all", name: "All playlists", songs: all)] + playlists
+        return [Playlist(id: "all", name: String(localized: "All playlists"), songs: all)] + playlists
     }()
 }

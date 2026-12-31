@@ -22,6 +22,8 @@ struct Game {
         /// Sorted by year.
         fileprivate(set) var cards: [Card]
         fileprivate(set) var tokens = 0
+        /// The years of all the songs they have been given, including the ones they lost.
+        fileprivate(set) var years: Set<Int>
     }
 
     struct Placement: Equatable {
@@ -72,10 +74,11 @@ struct Game {
         precondition(!players.isEmpty && players.count == startingCards.count)
         self.target = target
         self.isPro = isPro
-        self.players = zip(players, startingCards).map { Player(id: $0.id, name: $0.name, cards: [$1]) }
+        self.players = zip(players, startingCards).map { Player(id: $0.id, name: $0.name, cards: [$1], years: [$1.year]) }
     }
 
     var currentPlayer: Player { players[turnIndex] }
+    var nextPlayer: Player { players[(turnIndex + 1) % players.count] }
 
     /// Someone has reached the target, and the others are taking their last turns.
     var isLastRound: Bool { !isTiebreak && players.contains { $0.cards.count >= target } }
@@ -87,6 +90,7 @@ struct Game {
         // Cards from the same year may be in any order.
         let fitsAfter = position == 0 || cards[position - 1].year <= card.year
         let fitsBefore = position == cards.count || card.year <= cards[position].year
+        players[turnIndex].years.insert(card.year)
         let placement = Placement(playerID: playerID, card: card, correct: fitsAfter && fitsBefore)
         if placement.correct, isPro, let choices {
             namingPosition = position
@@ -127,6 +131,7 @@ struct Game {
     mutating func buy(_ card: Card, by playerID: String) -> Bool {
         guard canSpend(Self.cardCost, by: playerID) else { return false }
         players[turnIndex].tokens -= Self.cardCost
+        players[turnIndex].years.insert(card.year)
         let cards = currentPlayer.cards
         players[turnIndex].cards.insert(card, at: cards.firstIndex { $0.year > card.year } ?? cards.count)
         return true

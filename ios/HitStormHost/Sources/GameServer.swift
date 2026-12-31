@@ -43,7 +43,7 @@ final class GameServer {
     /// Keeps trying, and tells the host if it doesn't work out within a couple of seconds.
     private func retry(after error: Error) {
         failures += 1
-        if failures > 3 { onStatus?("Server problem: \(error.localizedDescription)") }
+        if failures > 3 { onStatus?(String(localized: "Server problem: \(error.localizedDescription)")) }
         stop()
         listen(after: 0.7)
     }

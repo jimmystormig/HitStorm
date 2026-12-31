@@ -42,11 +42,18 @@ To try the TV view in a simulator, turn on its external display before starting 
 xcrun simctl io booted screenConfig --display=external power on
 ```
 
+### Languages
+
+The app is in English and Swedish, and follows the iPhone's language. Its texts are in `Resources/Localizable.xcstrings`.
+The browser page follows each player's own browser, with its texts in `Resources/player.html`.
+
 ### Rules
 
 The rules are in `Sources/Game.swift`, with tests in `Tests/`:
 
 - Everyone starts with one card, which counts towards the target of 5, 10 or 15.
+- A player doesn't get two songs from the same year if it can be avoided. Otherwise the order is random, so a year
+  comes up as often as it has songs in the playlist (`Sources/SongQueue.swift`).
 - Place each song on your timeline. A wrong placement loses the card.
 - After the answer the song plays on until the host taps "Next song" or it ends.
 - When someone reaches the target, the round is finished so that everyone gets equally many turns.

@@ -49,24 +49,63 @@
 </head>
 <body>
 <h1>HitStorm</h1>
-<p id="offline" class="bar" role="status" hidden>Reconnecting…</p>
+<p id="offline" class="bar" role="status" data-t hidden>Reconnecting…</p>
 <form id="join">
   <input id="name" aria-label="Your name" placeholder="Your name" maxlength="20" autocomplete="off" required>
-  <button>Join</button>
+  <button data-t>Join</button>
   <p id="error" role="alert" class="wrong"></p>
 </form>
 <div id="heading" role="status" hidden><h2 id="title"></h2><p id="subtitle"></p></div>
 <div id="result" class="panel" hidden><span id="verdict"></span><b id="year"></b><span id="song"></span><p id="named"></p></div>
 <div id="naming" class="panel" hidden>
   <p id="hint"></p>
-  <div id="choices"><h3>Artist</h3><div id="artists"></div><h3>Title</h3><div id="titles"></div></div>
+  <div id="choices"><h3 data-t>Artist</h3><div id="artists"></div><h3 data-t>Title</h3><div id="titles"></div></div>
 </div>
-<section id="table" hidden><div id="spend"><button id="swap">Swap song · 1 token</button><button id="buy">Free card · 3 tokens</button></div><h3 id="whose"></h3><div id="timeline"></div></section>
+<section id="table" hidden><div id="spend"><button id="swap" data-t>Swap song · 1 token</button><button id="buy" data-t>Free card · 3 tokens</button></div><h3 id="whose"></h3><div id="timeline"></div></section>
 <ul id="players" class="panel" hidden></ul>
 <div id="confirm" hidden><button id="place"></button></div>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+
+// ── Language ──
+const swedish = {
+  'Reconnecting…': 'Återansluter…', 'Your name': 'Ditt namn', 'Join': 'Gå med', 'Artist': 'Artist', 'Title': 'Titel',
+  'Swap song · 1 token': 'Byt låt · 1 polett', 'Free card · 3 tokens': 'Gratis kort · 3 poletter',
+  "You're in!": 'Du är med!', 'Your turn': 'Din tur', "{}'s turn": '{} är på tur',
+  'And the winner is…': 'Och vinnaren är…', 'You share the win!': 'Du delar på segern!', 'You win!': 'Du vann!',
+  '{} wins!': '{} vinner!', '{} share the win!': '{} delar på segern!',
+  'Waiting for the host to start · First to {} cards': 'Väntar på att spelet ska starta · Först till {} kort',
+  'Waiting for the host': 'Väntar på värden', 'Look at the TV!': 'Titta på TV:n!',
+  'The song failed to load. The host can try another.': 'Låten kunde inte laddas. Värden kan prova en annan.',
+  'Loading the song…': 'Laddar låten…', 'First to {} cards': 'Först till {} kort',
+  'Tied! Extra round': 'Oavgjort! Extrarunda', 'Last round': 'Sista rundan',
+  'Right! You keep the card': 'Rätt! Du behåller kortet', 'Wrong! You lose the card': 'Fel! Du förlorar kortet',
+  'Right! {} keeps the card': 'Rätt! {} behåller kortet', 'Wrong! {} loses the card': 'Fel! {} förlorar kortet',
+  '+1 token': '+1 polett', 'Answer': 'Svara', 'Where does this song belong?': 'Var hör låten hemma?',
+  'Your timeline': 'Din tidslinje', 'Choose a place': 'Välj en plats', 'Place here': 'Placera här',
+  '(you)': '(du)', 'disconnected': 'frånkopplad', 'Name both to earn a token': 'Pricka in båda och få en polett',
+  '{} is naming the song': '{} svarar på artist och titel', "Right! It's from {}.": 'Rätt! Den är från {}.',
+  'Before {}': 'Före {}', 'After {}': 'Efter {}',
+  'Enter a name': 'Skriv ett namn', 'That name is already taken': 'Namnet är upptaget',
+  "A game is in progress. Join again when it's over.": 'Ett spel pågår. Försök igen när det är slut.',
+  'The game is full': 'Spelet är fullt',
+};
+const language = navigator.language.toLowerCase().startsWith('sv') ? 'sv' : 'en';
+// Function replacement, so that a $ in a name is left alone.
+const t = (text, value) => (language === 'sv' && swedish[text] || text).replace('{}', () => value);
+document.documentElement.lang = language;
+for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.textContent);
+$('name').placeholder = t('Your name');
+$('name').setAttribute('aria-label', t('Your name'));
+
+// What the app sends by name.
+const notices = { tiebreak: 'Tied! Extra round', lastRound: 'Last round' };
+const errors = {
+  noName: 'Enter a name', nameTaken: 'That name is already taken',
+  gameInProgress: "A game is in progress. Join again when it's over.", gameFull: 'The game is full',
+};
+
 // crypto.randomUUID needs HTTPS, which a page served from a phone doesn't have.
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 const me = localStorage.hitstormId ||= newId();
@@ -105,7 +144,7 @@ function handle(message) {
   } else if (message.type === 'error') {
     wantsIn = false;
     state = null;
-    $('error').textContent = message.message;
+    $('error').textContent = t(errors[message.message] ?? message.message);
     draw();
   } else if (message.type === 'state') {
     const count = s => s?.players.find(p => p.id === s.you)?.cards.length;
@@ -131,29 +170,31 @@ function draw() {
 
   $('heading').hidden = $('players').hidden = false;
   $('title').textContent = {
-    lobby: "You're in!",
-    placing: mine ? 'Your turn' : `${player?.name}'s turn`,
-    naming: mine ? 'Your turn' : `${player?.name}'s turn`,
-    result: mine ? 'Your turn' : `${player?.name}'s turn`,
-    finished: !winners ? 'And the winner is…' : winners.includes(you) ? (winners.length > 1 ? 'You share the win!' : 'You win!')
-      : `${players.filter(p => winners?.includes(p.id)).map(p => p.name).join(' and ')} ${winners?.length > 1 ? 'share the win' : 'wins'}!`,
+    lobby: t("You're in!"),
+    placing: mine ? t('Your turn') : t("{}'s turn", player?.name),
+    naming: mine ? t('Your turn') : t("{}'s turn", player?.name),
+    result: mine ? t('Your turn') : t("{}'s turn", player?.name),
+    finished: !winners ? t('And the winner is…') : winners.includes(you) ? t(winners.length > 1 ? 'You share the win!' : 'You win!')
+      : t(winners.length > 1 ? '{} share the win!' : '{} wins!',
+          new Intl.ListFormat(language).format(players.filter(p => winners.includes(p.id)).map(p => p.name))),
   }[screen];
-  $('subtitle').textContent = screen === 'lobby' ? `Waiting for the host to start · First to ${target} cards`
-    : screen === 'finished' ? (winners ? 'Waiting for the host' : 'Look at the TV!')
-    : screen === 'placing' && !ready ? (audio === 'failed' ? 'The song failed to load. The host can try another.' : 'Loading the song…')
-    : notice || `First to ${target} cards`;
+  $('subtitle').textContent = screen === 'lobby' ? t('Waiting for the host to start · First to {} cards', target)
+    : screen === 'finished' ? t(winners ? 'Waiting for the host' : 'Look at the TV!')
+    : screen === 'placing' && !ready ? t(audio === 'failed' ? 'The song failed to load. The host can try another.' : 'Loading the song…')
+    : notice ? t(notices[notice]) : t('First to {} cards', target);
   $('subtitle').className = notice && screen !== 'finished' ? 'notice' : 'dim';
 
   if (screen === 'result') {
     $('result').hidden = false;
-    $('verdict').textContent = `${result.correct ? 'Right!' : 'Wrong!'} ${mine ? 'You' : player.name} ${mine ? (result.correct ? 'keep' : 'lose') : (result.correct ? 'keeps' : 'loses')} the card`;
+    $('verdict').textContent = mine ? t(result.correct ? 'Right! You keep the card' : 'Wrong! You lose the card')
+      : t(result.correct ? 'Right! {} keeps the card' : 'Wrong! {} loses the card', player.name);
     $('verdict').className = result.correct ? 'right' : 'wrong';
     $('year').textContent = result.card.year;
     $('song').textContent = `${result.card.title} – ${result.card.artist}`;
     $('named').hidden = result.artistCorrect === undefined;
     const mark = (name, right) => el('span', `${right ? '✓' : '✗'} ${name}`, `mark ${right ? 'yes' : 'no'}`);
-    $('named').replaceChildren(mark('Artist', result.artistCorrect), mark('Title', result.titleCorrect));
-    if (result.earnedToken) $('named').append(el('span', '+1 token', 'notice'));
+    $('named').replaceChildren(mark(t('Artist'), result.artistCorrect), mark(t('Title'), result.titleCorrect));
+    if (result.earnedToken) $('named').append(el('span', t('+1 token'), 'notice'));
   }
   if (screen === 'naming') {
     $('naming').hidden = false;
@@ -163,7 +204,7 @@ function draw() {
       $('artists').replaceChildren(...drawChoices(naming.choices.artists, artist, choice => artist = choice));
       $('titles').replaceChildren(...drawChoices(naming.choices.titles, title, choice => title = choice));
       $('confirm').hidden = false;
-      $('place').textContent = 'Answer';
+      $('place').textContent = t('Answer');
       $('place').disabled = !artist || !title || !socket;
     }
   }
@@ -176,17 +217,17 @@ function draw() {
     $('spend').hidden = !choosing || tokens === undefined;
     $('swap').disabled = !ready || tokens < 1;
     $('buy').disabled = !ready || tokens < 3;
-    $('whose').textContent = choosing ? 'Where does this song belong?' : 'Your timeline';
+    $('whose').textContent = t(choosing ? 'Where does this song belong?' : 'Your timeline');
     $('timeline').replaceChildren(...drawTimeline(cards, choosing));
     if (choosing) {
       $('confirm').hidden = false;
-      $('place').textContent = selected === null ? 'Choose a place' : 'Place here';
+      $('place').textContent = t(selected === null ? 'Choose a place' : 'Place here');
       $('place').disabled = selected === null || !ready;
     }
   }
   $('players').replaceChildren(...players.map(p => {
     const row = el('li', '', p.id === current && screen !== 'finished' ? 'now' : '');
-    row.append(el('span', p.name + (p.id === you ? ' (you)' : '') + (p.connected ? '' : ' · disconnected')));
+    row.append(el('span', p.name + (p.id === you ? ` ${t('(you)')}` : '') + (p.connected ? '' : ` · ${t('disconnected')}`)));
     if (screen !== 'lobby') {
       const score = el('span', '');
       if (p.tokens !== undefined) score.append(el('span', `◉ ${p.tokens}`, 'tokens'));
@@ -215,8 +256,9 @@ function showPick() {
 function tick() {
   if (state?.screen !== 'naming') return;
   const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-  const who = state.current === state.you ? 'Name both to earn a token' : `${state.players.find(p => p.id === state.current)?.name} is naming the song`;
-  $('hint').textContent = `Right! It's from ${state.naming.year}. ${who} · ${left} s`;
+  const who = state.current === state.you ? t('Name both to earn a token')
+    : t('{} is naming the song', state.players.find(p => p.id === state.current)?.name);
+  $('hint').textContent = `${t("Right! It's from {}.", state.naming.year)} ${who} · ${left} s`;
 }
 setInterval(tick, 500);
 
@@ -224,7 +266,7 @@ function drawTimeline(cards, choosing) {
   const items = [];
   for (let i = 0; i <= cards.length; i++) {
     if (choosing) {
-      const gap = el('button', i === 0 ? `Before ${cards[0].year}` : i === cards.length ? `After ${cards[i - 1].year}`
+      const gap = el('button', i === 0 ? t('Before {}', cards[0].year) : i === cards.length ? t('After {}', cards[i - 1].year)
         : `${cards[i - 1].year} – ${cards[i].year}`, 'gap');
       gap.setAttribute('aria-pressed', selected === i);
       gap.onclick = () => { selected = i; showPick(); draw(); };

@@ -1,0 +1,996 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ is naming the song" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarar på artist och titel"
+          }
+        }
+      }
+    },
+    "%@ right" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rätt"
+          }
+        }
+      }
+    },
+    "%@ share the win!" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ delar på segern!"
+          }
+        }
+      }
+    },
+    "%@ wins!" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vinner!"
+          }
+        }
+      }
+    },
+    "%@ wrong" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fel"
+          }
+        }
+      }
+    },
+    "%@'s timeline" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidslinje för %@"
+          }
+        }
+      }
+    },
+    "%@'s turn" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ är på tur"
+          }
+        }
+      }
+    },
+    "%lld cards" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kort"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kort"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld tokens" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld token"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tokens"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld polett"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld poletter"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+1 token" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+1 polett"
+          }
+        }
+      }
+    },
+    "A game is in progress. Join again when it's over." : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ett spel pågår. Försök igen när det är slut."
+          }
+        }
+      }
+    },
+    "After %@" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter %@"
+          }
+        }
+      }
+    },
+    "AirPlay" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        }
+      }
+    },
+    "All playlists" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alla spellistor"
+          }
+        }
+      }
+    },
+    "And the winner is…" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Och vinnaren är…"
+          }
+        }
+      }
+    },
+    "Answer" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Svara"
+          }
+        }
+      }
+    },
+    "Artist" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artist"
+          }
+        }
+      }
+    },
+    "Artist and title?" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artist och titel?"
+          }
+        }
+      }
+    },
+    "Back to lobby" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Till lobbyn"
+          }
+        }
+      }
+    },
+    "Before %@" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Före %@"
+          }
+        }
+      }
+    },
+    "Cards to win" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kort för att vinna"
+          }
+        }
+      }
+    },
+    "Choose a place" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj en plats"
+          }
+        }
+      }
+    },
+    "Choose speaker" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj högtalare"
+          }
+        }
+      }
+    },
+    "Classic" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassiskt"
+          }
+        }
+      }
+    },
+    "Classic · First to %lld cards" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassiskt · Först till %lld kort"
+          }
+        }
+      }
+    },
+    "Connect the iPhone to Wi-Fi" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut din iPhone till wifi"
+          }
+        }
+      }
+    },
+    "Connect to Wi-Fi to let players join" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut till wifi så att andra kan vara med"
+          }
+        }
+      }
+    },
+    "Couldn't load a song: %@" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att ladda en låt: %@"
+          }
+        }
+      }
+    },
+    "Disconnected" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frånkopplad"
+          }
+        }
+      }
+    },
+    "Don't play on this iPhone" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spela inte på denna iPhone"
+          }
+        }
+      }
+    },
+    "End game" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avsluta spelet"
+          }
+        }
+      }
+    },
+    "End the game now?" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vill du avsluta spelet nu?"
+          }
+        }
+      }
+    },
+    "Enter a name" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv ett namn"
+          }
+        }
+      }
+    },
+    "First to %lld cards" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Först till %lld kort"
+          }
+        }
+      }
+    },
+    "For picture and sound, open Control Center, tap Screen Mirroring and choose your Apple TV." : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För bild och ljud: öppna Kontrollcenter, tryck på Skärmdubblering och välj din Apple TV."
+          }
+        }
+      }
+    },
+    "For sound only, tap the AirPlay button and choose a speaker or receiver." : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För bara ljud: tryck på AirPlay-knappen och välj en högtalare eller receiver."
+          }
+        }
+      }
+    },
+    "Free card · 3 tokens" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis kort · 3 poletter"
+          }
+        }
+      }
+    },
+    "Game menu" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelmeny"
+          }
+        }
+      }
+    },
+    "Last round" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sista rundan"
+          }
+        }
+      }
+    },
+    "Loading song…" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laddar låten…"
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelläge"
+          }
+        }
+      }
+    },
+    "Name both to earn a token" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pricka in båda och få en polett"
+          }
+        }
+      }
+    },
+    "Name the artist and title to earn tokens. Swap a song for 1 token, or get a card for 3." : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pricka in artist och titel för att få poletter. Byt låt för 1 polett, eller få ett kort för 3."
+          }
+        }
+      }
+    },
+    "Next song" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nästa låt"
+          }
+        }
+      }
+    },
+    "Next song…" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nästa låt…"
+          }
+        }
+      }
+    },
+    "No playable audio" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inget spelbart ljud"
+          }
+        }
+      }
+    },
+    "No songs left" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga låtar kvar"
+          }
+        }
+      }
+    },
+    "Nobody has joined yet" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen är med än"
+          }
+        }
+      }
+    },
+    "Not on a TV" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visas inte på en TV"
+          }
+        }
+      }
+    },
+    "Now playing" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelas nu"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausad"
+          }
+        }
+      }
+    },
+    "Place here" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placera här"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spela upp"
+          }
+        }
+      }
+    },
+    "Play on this iPhone" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spela på denna iPhone"
+          }
+        }
+      }
+    },
+    "Players" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelare"
+          }
+        }
+      }
+    },
+    "Playlist" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spellista"
+          }
+        }
+      }
+    },
+    "Pro" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        }
+      }
+    },
+    "Pro · First to %lld cards" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro · Först till %lld kort"
+          }
+        }
+      }
+    },
+    "QR code to join" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-kod för att gå med"
+          }
+        }
+      }
+    },
+    "Right!" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rätt!"
+          }
+        }
+      }
+    },
+    "Right! %@ keeps the card" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rätt! %@ behåller kortet"
+          }
+        }
+      }
+    },
+    "Right! It's from %@" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rätt! Den är från %@"
+          }
+        }
+      }
+    },
+    "Scan to join on the same Wi-Fi" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skanna för att gå med via samma wifi"
+          }
+        }
+      }
+    },
+    "Server problem: %@" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serverproblem: %@"
+          }
+        }
+      }
+    },
+    "Show join code" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa QR-kod"
+          }
+        }
+      }
+    },
+    "Showing on the TV" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visas på TV:n"
+          }
+        }
+      }
+    },
+    "Skip %@'s turn" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoppa över %@"
+          }
+        }
+      }
+    },
+    "Song %lld" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Låt %lld"
+          }
+        }
+      }
+    },
+    "Song finished" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Låten är slut"
+          }
+        }
+      }
+    },
+    "Sound on %@" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljud på %@"
+          }
+        }
+      }
+    },
+    "Sound on this iPhone" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljud på denna iPhone"
+          }
+        }
+      }
+    },
+    "Start game" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starta spelet"
+          }
+        }
+      }
+    },
+    "Swap song · 1 token" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byt låt · 1 polett"
+          }
+        }
+      }
+    },
+    "TV and sound" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV och ljud"
+          }
+        }
+      }
+    },
+    "That name is already taken" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namnet är upptaget"
+          }
+        }
+      }
+    },
+    "The audio couldn't be opened" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljudet kunde inte öppnas"
+          }
+        }
+      }
+    },
+    "The audio took too long to load" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljudet tog för lång tid att ladda"
+          }
+        }
+      }
+    },
+    "The game is full" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelet är fullt"
+          }
+        }
+      }
+    },
+    "The song couldn't be loaded" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Låten kunde inte laddas"
+          }
+        }
+      }
+    },
+    "The song didn't load" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Låten kunde inte laddas"
+          }
+        }
+      }
+    },
+    "This playlist has too few songs" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spellistan har för få låtar"
+          }
+        }
+      }
+    },
+    "Tied! Extra round" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oavgjort! Extrarunda"
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        }
+      }
+    },
+    "Try another" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova en annan"
+          }
+        }
+      }
+    },
+    "Where does this song belong?" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Var hör låten hemma?"
+          }
+        }
+      }
+    },
+    "Who is it, and what's the song?" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vem är det, och vad heter låten?"
+          }
+        }
+      }
+    },
+    "Whoever has the most cards wins." : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den som har flest kort vinner."
+          }
+        }
+      }
+    },
+    "Wrong!" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fel!"
+          }
+        }
+      }
+    },
+    "Wrong! %@ loses the card" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fel! %@ förlorar kortet"
+          }
+        }
+      }
+    },
+    "Your name" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditt namn"
+          }
+        }
+      }
+    },
+    "Your timeline" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din tidslinje"
+          }
+        }
+      }
+    },
+    "Your turn" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din tur"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

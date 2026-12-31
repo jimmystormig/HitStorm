@@ -19,7 +19,7 @@ enum SongLoader {
     /// Tries songs from `candidates` in order until one works. Capped, so that a
     /// rate-limited network doesn't get hammered with more requests.
     static func prepareFirst(of candidates: [Song]) async throws -> PreparedSong {
-        var lastError: Error = SongLoadError(errorDescription: "No songs left")
+        var lastError: Error = SongLoadError(errorDescription: String(localized: "No songs left"))
         for song in candidates.prefix(maxCandidates) {
             for attempt in 0..<2 {
                 try Task.checkCancellation()
@@ -40,7 +40,7 @@ enum SongLoader {
         guard let stream = streams.filterAudioOnly()
             .filter({ $0.fileExtension == .m4a && $0.isNativelyPlayable })
             .highestAudioBitrateStream()
-        else { throw SongLoadError(errorDescription: "No playable audio") }
+        else { throw SongLoadError(errorDescription: String(localized: "No playable audio")) }
         try await stream.waitUntilAvailable()
         let video = streams.filterVideoOnly()
             .filter { $0.fileExtension == .mp4 && $0.isNativelyPlayable && ($0.videoResolution ?? 0) <= 1080 }
@@ -55,12 +55,12 @@ enum SongLoader {
         let deadline = Date().addingTimeInterval(15)
         while !(item.status == .readyToPlay && item.isPlaybackLikelyToKeepUp) {
             if item.status == .failed {
-                throw item.error ?? SongLoadError(errorDescription: "The audio couldn't be opened")
+                throw item.error ?? SongLoadError(errorDescription: String(localized: "The audio couldn't be opened"))
             }
             if Date() > deadline {
                 // Slow network: a song that has opened can still finish buffering while it plays.
                 if item.status == .readyToPlay { break }
-                throw SongLoadError(errorDescription: "The audio took too long to load")
+                throw SongLoadError(errorDescription: String(localized: "The audio took too long to load"))
             }
             try await Task.sleep(for: .milliseconds(100))
         }

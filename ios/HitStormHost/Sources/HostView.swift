@@ -62,7 +62,7 @@ private struct LobbyView: View {
                 Text("Playlist")
                 Spacer()
                 Picker("Playlist", selection: $model.playlistID) {
-                    ForEach(SongLibrary.playlists) { Text("\($0.name) (\($0.songs.count))").tag($0.id) }
+                    ForEach(SongLibrary.playlists) { Text(verbatim: "\($0.name) (\($0.songs.count))").tag($0.id) }
                 }
             }
             Picker("Mode", selection: $model.isPro) {
@@ -76,7 +76,7 @@ private struct LobbyView: View {
             }
             Text("Cards to win")
             Picker("Cards to win", selection: $model.target) {
-                ForEach(HostModel.targets, id: \.self) { Text("\($0)").tag($0) }
+                ForEach(HostModel.targets, id: \.self) { Text(verbatim: "\($0)").tag($0) }
             }
             .pickerStyle(.segmented)
         }
@@ -165,7 +165,7 @@ private struct GameView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.isHostsTurn ? "Your turn" : "\(game.currentPlayer.name)'s turn").font(.title.bold())
-                Text(game.notice ?? "First to \(game.target) cards")
+                Text(game.subtitle)
                     .foregroundStyle(game.notice == nil ? Color.secondary : .yellow)
             }
             Spacer()
@@ -202,11 +202,11 @@ private struct GameView: View {
 
     private var audioText: String {
         switch model.songs.phase {
-        case .idle, .loading: "Loading song…"
-        case .playing: "Now playing"
-        case .paused: "Paused"
-        case .ended: "Song finished"
-        case .failed: model.songs.problem ?? "The song couldn't be loaded"
+        case .idle, .loading: String(localized: "Loading song…")
+        case .playing: String(localized: "Now playing")
+        case .paused: String(localized: "Paused")
+        case .ended: String(localized: "Song finished")
+        case .failed: model.songs.problem ?? String(localized: "The song couldn't be loaded")
         }
     }
 
@@ -289,7 +289,7 @@ private struct ResultView: View {
 }
 
 private struct ChoiceList: View {
-    let heading: String
+    let heading: LocalizedStringKey
     let choices: [String]
     @Binding var selected: String?
 
@@ -353,8 +353,8 @@ private struct Timeline: View {
     }
 
     private func gapLabel(_ position: Int) -> String {
-        if position == 0 { return "Before \(cards[0].year)" }
-        if position == cards.count { return "After \(cards[position - 1].year)" }
+        if position == 0 { return String(localized: "Before \(String(cards[0].year))") }
+        if position == cards.count { return String(localized: "After \(String(cards[position - 1].year))") }
         return "\(cards[position - 1].year) – \(cards[position].year)"
     }
 }
@@ -375,10 +375,10 @@ private struct Standings: View {
                     }
                     Spacer()
                     if game.isPro {
-                        Label("\(player.tokens)", systemImage: "circle.circle.fill").foregroundStyle(.yellow)
+                        Label(String(player.tokens), systemImage: "circle.circle.fill").foregroundStyle(.yellow)
                             .accessibilityLabel("\(player.tokens) tokens")
                     }
-                    Text("\(player.cards.count)").bold().monospacedDigit().frame(minWidth: 28, alignment: .trailing)
+                    Text(String(player.cards.count)).bold().monospacedDigit().frame(minWidth: 28, alignment: .trailing)
                         .accessibilityLabel("\(player.cards.count) cards")
                 }
                 .accessibilityElement(children: .combine)
@@ -401,7 +401,7 @@ private struct FinishedView: View {
         ScrollView {
             VStack(spacing: 20) {
                 Image(systemName: "trophy.fill").font(.system(size: 60)).foregroundStyle(.yellow).padding(.top, 40)
-                Text(model.winnerIsRevealed ? game.winnerText(winners) : "And the winner is…")
+                Text(model.winnerIsRevealed ? game.winnerText(winners) : String(localized: "And the winner is…"))
                     .font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Standings(model: model, game: game)
             }
