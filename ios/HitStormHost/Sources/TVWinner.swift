@@ -39,7 +39,7 @@ struct TVDrumRoll: View {
     }
 }
 
-/// The trophy lands with a flash, rays and confetti, and then the standings slide in.
+/// The trophy lands in confetti, and then the standings slide in.
 struct TVWinner<Standings: View>: View {
     let text: String
     @ViewBuilder let standings: Standings
@@ -64,10 +64,7 @@ struct TVWinner<Standings: View>: View {
             }
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSince(start)
-                ZStack {
-                    Canvas { context, size in confetti.draw(context, size, time) }
-                    Color.white.opacity(0.85 * exp(-max(time, 0) * 5))
-                }
+                Canvas { context, size in confetti.draw(context, size, time) }
             }
         }
         .task {
@@ -86,27 +83,10 @@ struct TVWinner<Standings: View>: View {
                 .shadow(color: .yellow.opacity(0.6), radius: 50)
                 .rotationEffect(.degrees(5 * sin(time * 2.6)))
                 .offset(y: -12 * abs(sin(time * 2.6)))
-                .background { rays(time) }
         }
         .scaleEffect(hasLanded ? 1 : 0.05)
         .rotationEffect(.degrees(hasLanded ? 0 : -200))
         .frame(height: 380)
-    }
-
-    private func rays(_ time: Double) -> some View {
-        Canvas { context, size in
-            let center = CGPoint(x: size.width / 2, y: size.height / 2), radius = size.width / 2, count = 14
-            var path = Path()
-            for ray in 0..<count {
-                let angle = Double(ray) / Double(count) * 2 * .pi + time * 0.25
-                path.move(to: center)
-                path.addArc(center: center, radius: radius, startAngle: .radians(angle), endAngle: .radians(angle + .pi / Double(count)), clockwise: false)
-                path.closeSubpath()
-            }
-            context.fill(path, with: .radialGradient(.fading(.yellow.opacity(0.4)), center: center, startRadius: 0, endRadius: radius))
-        }
-        .blur(radius: 10)
-        .frame(width: 1500, height: 1500)
     }
 }
 

@@ -4,6 +4,9 @@ import SwiftUI
 struct TVView: View {
     @ObservedObject var model: HostModel
     private static let size = CGSize(width: 1920, height: 1080)
+    private static let ringSize = 740.0
+    /// Shared, so that everything moves on the same beat.
+    @State private var motion = MusicMotion(bandCount: AudioSpectrum.bandCount)
 
     var body: some View {
         GeometryReader { geometry in
@@ -18,13 +21,37 @@ struct TVView: View {
                 GeometryReader { geometry in
                     RadialGradient(gradient: .fading(Color(hue: hue, saturation: 0.8, brightness: 0.55).opacity(0.6)),
                                    center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: geometry.size.width * 0.75)
+                    if showsStorm { storm(geometry.size).transition(.opacity) }
                 }
             }
             .animation(.easeInOut(duration: 1.5), value: hue)
+            .animation(.easeInOut(duration: 0.6), value: showsStorm)
         }
-        .overlay { if model.songs.shownVideo == nil { Grain() } }
+        .overlay { if !showsVideo { Grain() } }
         .ignoresSafeArea()
         .fontDesign(.rounded)
+    }
+
+    private var showsVideo: Bool { model.songs.shownVideo != nil }
+
+    /// The video, and the winner with the confetti, get all the attention.
+    private var showsStorm: Bool { !showsVideo && !showsWinner }
+
+    private var showsWinner: Bool {
+        if case .finished = model.game?.stage { model.winnerIsRevealed } else { false }
+    }
+
+    /// Streams out from the QR code in the lobby, from the ring during a turn, and from the middle during the drum roll.
+    private func storm(_ size: CGSize) -> some View {
+        var source = (x: Self.size.width / 2, y: Self.ringSize / 2, radius: Self.ringSize / 2 * Visualizer.ringRadius)
+        if model.game == nil { source = (450, 490, 230) }
+        if case .finished = model.game?.stage { source.y = 420 }
+        // The content is scaled to fit in the middle.
+        let scale = min(size.width / Self.size.width, size.height / Self.size.height) / size.height
+        return Storm(motion: motion, hue: hue,
+                     center: CGPoint(x: size.width / size.height / 2 + (source.x - Self.size.width / 2) * scale,
+                                     y: 0.5 + (source.y - Self.size.height / 2) * scale),
+                     radius: source.radius * scale, levels: model.levels)
     }
 
     /// Each turn gets its own colour.
@@ -43,7 +70,7 @@ struct TVView: View {
     }
 
     private func visualizer(_ style: Visualizer.Style) -> some View {
-        Visualizer(style: style, hue: hue, levels: model.levels)
+        Visualizer(style: style, hue: hue, levels: model.levels, motion: motion)
     }
 
     // MARK: - Lobby
@@ -93,7 +120,7 @@ struct TVView: View {
                         visualizer(.ring)
                         center(game).scaleEffect(0.9)
                     }
-                    .frame(width: 740, height: 740)
+                    .frame(width: Self.ringSize, height: Self.ringSize)
                     HStack(alignment: .top) {
                         heading(game).frame(width: 520, alignment: .leading)
                         Spacer()
@@ -106,7 +133,7 @@ struct TVView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.6), value: model.songs.shownVideo == nil)
+        .animation(.easeInOut(duration: 0.6), value: showsVideo)
     }
 
     private func heading(_ game: Game) -> some View {
@@ -156,8 +183,9 @@ struct TVView: View {
     private func reveal(_ placement: Game.Placement, _ game: Game, _ video: SongVideo) -> some View {
         ZStack(alignment: .bottomLeading) {
             VideoView(player: video.player)
-            LinearGradient(gradient: .fading(.black.opacity(0.9)), startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.1))
-            visualizer(.line).frame(height: 150).opacity(0.8)
+            LinearGradient(gradient: .fading(.black.opacity(0.9)), startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.35))
+            // Small and faint, since the video is what to look at.
+            visualizer(.line).frame(height: 64).opacity(0.4)
             HStack(alignment: .bottom, spacing: 50) {
                 Text(String(placement.card.year)).font(.system(size: 190, weight: .heavy)).fixedSize()
                 VStack(alignment: .leading, spacing: 6) {
@@ -304,12 +332,12 @@ struct TVView: View {
 
     private func finished(_ game: Game, _ winners: [String]) -> some View {
         ZStack {
-            visualizer(.line).opacity(0.7).frame(height: 420).frame(maxHeight: .infinity, alignment: .bottom)
             if model.winnerIsRevealed {
                 TVWinner(text: game.winnerText(winners)) {
                     standings(game, game.players.sorted { $0.cards.count > $1.cards.count }, highlighted: winners)
                 }
             } else {
+                visualizer(.line).opacity(0.7).frame(height: 420).frame(maxHeight: .infinity, alignment: .bottom)
                 TVDrumRoll(names: game.players.map(\.name), hue: hue)
             }
         }

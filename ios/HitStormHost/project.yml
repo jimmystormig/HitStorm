@@ -51,6 +51,8 @@ targets:
       - Sources/Game.swift
       - Sources/Song.swift
       - Sources/SongQueue.swift
+      - Sources/MusicMotion.swift
+      - Sources/Storm.swift
     settings:
       base:
         SWIFT_VERSION: "5.0"

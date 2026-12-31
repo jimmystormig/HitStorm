@@ -10,11 +10,14 @@ struct Visualizer: View {
         case line
     }
 
+    /// The ring's radius in parts of half the height.
+    static let ringRadius = 0.54
+
     let style: Style
     let hue: Double
     /// The current level of each band, or `nil` when nothing is playing.
     let levels: () -> [Float]?
-    @State private var motion = Motion()
+    let motion: MusicMotion
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -42,7 +45,7 @@ struct Visualizer: View {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let full = min(size.width, size.height) / 2
         let bass = motion.bass
-        let radius = full * (0.54 + 0.03 * bass)
+        let radius = full * (Self.ringRadius + 0.02 * bass + 0.025 * motion.pulse)
         let reach = full * 0.38
         let count = motion.levels.count
         var context = context
@@ -129,42 +132,6 @@ struct Visualizer: View {
             var layer = context
             layer.opacity = opacity
             layer.stroke(bars, with: shading, style: .init(lineWidth: step * 0.55 * extra, lineCap: .round))
-        }
-    }
-
-    /// Smooths the levels from one picture to the next: quick up, slower down.
-    private final class Motion {
-        private(set) var levels = [Double](repeating: 0, count: AudioSpectrum.bandCount)
-        private(set) var peaks = [Double](repeating: 0, count: AudioSpectrum.bandCount)
-        private(set) var bass = 0.0
-        private(set) var time = 0.0
-        private var last: Date?
-
-        func update(at date: Date, levels new: [Float]?) {
-            let step = min(date.timeIntervalSince(last ?? date), 0.1)
-            last = date
-            time += step
-            for band in levels.indices {
-                // Breathes calmly when nothing is playing.
-                let wave = 0.10 + 0.05 * sin(time * 1.3 + Double(band) * 0.35) + 0.03 * sin(time * 0.7 - Double(band) * 0.8)
-                let target = new.map { pow(Double($0[band]), 2.4) } ?? wave
-                let speed = target > levels[band] ? 28.0 : 7.0
-                levels[band] += (target - levels[band]) * (1 - exp(-speed * step))
-                peaks[band] = max(levels[band], peaks[band] - 0.35 * step)
-            }
-            bass = levels.prefix(8).reduce(0, +) / 8
-        }
-
-        /// The level at a position from 0 (bass) to 1 (treble), averaged with its neighbours.
-        func smooth(at position: Double) -> Double {
-            let middle = position * Double(levels.count - 1)
-            var sum = 0.0, weights = 0.0
-            for band in max(0, Int(middle) - 3)...min(levels.count - 1, Int(middle) + 4) {
-                let weight = exp(-pow(Double(band) - middle, 2) / 4)
-                sum += levels[band] * weight
-                weights += weight
-            }
-            return sum / weights
         }
     }
 }
