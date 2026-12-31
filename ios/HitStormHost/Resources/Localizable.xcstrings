@@ -111,6 +111,16 @@
         }
       }
     },
+    "%lld songs" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld låtar"
+          }
+        }
+      }
+    },
     "%lld tokens" : {
       "localizations" : {
         "en" : {
@@ -437,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spelmeny"
+          }
+        }
+      }
+    },
+    "Join" : {
+      "localizations" : {
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gå med"
           }
         }
       }

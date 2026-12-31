@@ -253,6 +253,8 @@ final class HostModel: ObservableObject {
     /// The host can play too, on this iPhone, without going through the server.
     var hostHasJoined: Bool { players.contains { $0.id == Self.hostPlayerID } }
 
+    func isHost(_ player: PlayerInfo) -> Bool { player.id == Self.hostPlayerID }
+
     func joinAsHost(name: String) {
         guard !hostHasJoined else { return }
         problem = add(id: Self.hostPlayerID, name: name).error?.text

@@ -15,7 +15,8 @@ struct HostView: View {
                 LobbyView(model: model)
             }
         }
-        .background(Color(red: 0.06, green: 0.05, blue: 0.12))
+        .background(Color.stage)
+        .tint(.accent)
         .safeAreaInset(edge: .top) {
             if let problem = model.serverProblem {
                 Label(problem, systemImage: "exclamationmark.triangle")
@@ -34,85 +35,197 @@ private struct LobbyView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                JoinCode(url: model.joinURL)
+            VStack(spacing: 16) {
+                Text(verbatim: "HitStorm").font(.system(.largeTitle, weight: .heavy))
+                    .accessibilityAddTraits(.isHeader)
+                players
                 settings
                 TVAndSound(model: model)
-                hostSeat
-                players
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.bottom)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                if let problem = model.problem {
-                    Text(problem).font(.footnote).foregroundStyle(.orange)
-                }
-                BigButton("Start game", action: model.startGame).disabled(model.players.isEmpty)
+        // Keeps what scrolls away from the clock and the battery.
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
+                Color.black.ignoresSafeArea(edges: .bottom)
             }
-            .padding()
-            .background(.ultraThinMaterial)
         }
+        .background(alignment: .top) {
+            LinearGradient(colors: [.accent.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 420).ignoresSafeArea()
+        }
+        .safeAreaInset(edge: .bottom) {
+            // Only the name field matters while the keyboard is up.
+            if editingName {
+                Color.clear.frame(height: 20)
+            } else {
+                VStack(spacing: 8) {
+                    if let problem = model.problem {
+                        Text(problem).font(.footnote).foregroundStyle(.orange)
+                    }
+                    BigButton("Start game", action: model.startGame).disabled(model.players.isEmpty)
+                }
+                .frame(maxWidth: 528)
+                .padding()
+                .frame(maxWidth: .infinity)
+                .background {
+                    LinearGradient(stops: [.init(color: .stage.opacity(0), location: 0), .init(color: .stage, location: 0.3)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea()
+                }
+            }
+        }
+        .animation(.snappy, value: model.players)
+        .animation(.snappy, value: model.isPro)
     }
 
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    // MARK: Players
+
+    /// Everything about who is playing: how to join, who has, and the host's own seat.
+    private var players: some View {
+        VStack(spacing: 16) {
+            JoinCode(url: model.joinURL)
+            Divider()
             HStack {
-                Text("Playlist")
+                Text("Players").font(.headline)
                 Spacer()
-                Picker("Playlist", selection: $model.playlistID) {
-                    ForEach(SongLibrary.playlists) { Text(verbatim: "\($0.name) (\($0.songs.count))").tag($0.id) }
+                Text(verbatim: "\(model.players.count)/\(HostModel.maxPlayers)")
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            if model.players.isEmpty {
+                Text("Nobody has joined yet").font(.subheadline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    ForEach(model.players) { chip($0) }
                 }
             }
-            Picker("Mode", selection: $model.isPro) {
-                Text("Classic").tag(false)
-                Text("Pro").tag(true)
-            }
-            .pickerStyle(.segmented)
-            if model.isPro {
-                Text("Name the artist and title to earn tokens. Swap a song for 1 token, or get a card for 3.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            Text("Cards to win")
-            Picker("Cards to win", selection: $model.target) {
-                ForEach(HostModel.targets, id: \.self) { Text(verbatim: "\($0)").tag($0) }
-            }
-            .pickerStyle(.segmented)
+            if !model.hostHasJoined { hostSeat }
         }
         .panel()
     }
 
-    @ViewBuilder private var hostSeat: some View {
-        if model.hostHasJoined {
-            Button("Don't play on this iPhone", action: model.leaveAsHost).buttonStyle(.bordered)
-        } else {
-            HStack {
+    private func chip(_ player: PlayerInfo) -> some View {
+        let isHost = model.isHost(player)
+        return HStack(spacing: 8) {
+            Image(systemName: isHost ? "iphone" : "person.fill").font(.footnote).foregroundStyle(.secondary)
+            Text(player.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Spacer(minLength: 0)
+            if isHost {
+                Button(action: model.leaveAsHost) {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Don't play on this iPhone")
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, isHost ? 0 : 14)
+        .frame(minHeight: 44)
+        .background(.white.opacity(0.1), in: Capsule())
+        .transition(.scale.combined(with: .opacity))
+    }
+
+    private var hostSeat: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Play on this iPhone").font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
                 TextField("Your name", text: $hostName)
-                    .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                     .focused($editingName)
                     .submitLabel(.join)
                     .onSubmit(joinAsHost)
-                Button("Play on this iPhone", action: joinAsHost)
-                    .buttonStyle(.bordered)
-                    .disabled(hostName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .frame(minHeight: 44)
+                Button(action: joinAsHost) {
+                    Text("Join").font(.subheadline.bold()).padding(.horizontal, 18).frame(minHeight: 40)
+                        .background(hasName ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.1)), in: Capsule())
+                        .foregroundStyle(hasName ? .primary : .secondary)
+                }
+                .buttonStyle(.plain)
+                .disabled(!hasName)
             }
-        }
-    }
-
-    private var players: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Players").font(.headline)
-            if model.players.isEmpty { Text("Nobody has joined yet").foregroundStyle(.secondary) }
-            ForEach(model.players) { Label($0.name, systemImage: "person.fill") }
+            .padding(.leading, 18)
+            .padding([.vertical, .trailing], 4)
+            .background(.black.opacity(0.3), in: Capsule())
+            .overlay { Capsule().strokeBorder(.white.opacity(0.12)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var hasName: Bool { !hostName.trimmingCharacters(in: .whitespaces).isEmpty }
+
     private func joinAsHost() {
         editingName = false
         model.joinAsHost(name: hostName)
+    }
+
+    // MARK: Settings
+
+    private var settings: some View {
+        VStack(spacing: 14) {
+            playlist
+            Divider()
+            row("Mode") {
+                Picker("Mode", selection: $model.isPro) {
+                    Text("Classic").tag(false)
+                    Text("Pro").tag(true)
+                }
+            }
+            if model.isPro {
+                Text("Name the artist and title to earn tokens. Swap a song for 1 token, or get a card for 3.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Divider()
+            row("Cards to win") {
+                Picker("Cards to win", selection: $model.target) {
+                    ForEach(HostModel.targets, id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                }
+            }
+        }
+        .panel()
+    }
+
+    /// The whole row opens the menu, and a long name gets the full width.
+    private var playlist: some View {
+        Menu {
+            Picker("Playlist", selection: $model.playlistID) {
+                ForEach(SongLibrary.playlists) { playlist in
+                    // A menu shows the second text as a subtitle.
+                    Button {} label: {
+                        Text(playlist.name)
+                        Text("\(playlist.songs.count) songs")
+                    }
+                    .tag(playlist.id)
+                }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Playlist").font(.subheadline).foregroundStyle(.secondary)
+                    Text(model.playlist.name).font(.headline).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Text("\(model.playlist.songs.count) songs").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func row(_ title: LocalizedStringKey, @ViewBuilder picker: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            Text(title).frame(maxWidth: .infinity, alignment: .leading)
+            picker().pickerStyle(.segmented).frame(width: 180)
+        }
     }
 }
 
@@ -187,7 +300,7 @@ private struct GameView: View {
             Text(audioText).foregroundStyle(model.songs.phase == .failed ? .orange : .secondary).font(.subheadline)
             Spacer()
             if model.songs.phase == .failed, game.stage == .placing {
-                Button("Try another", action: model.retrySong).buttonStyle(.bordered)
+                Button("Try another", action: model.retrySong).buttonStyle(.bordered).tint(.white)
             } else {
                 Button(model.songs.phase == .playing ? "Pause" : "Play",
                        systemImage: model.songs.phase == .playing ? "pause.fill" : "play.fill",
@@ -236,7 +349,7 @@ private struct GameView: View {
                     Button("Free card · 3 tokens", action: model.buyCardAsHost)
                         .disabled(!model.hostCanSpend(Game.cardCost))
                 }
-                .buttonStyle(.bordered).font(.subheadline)
+                .buttonStyle(.bordered).tint(.white).font(.subheadline)
             }
             Text(!model.isHostsTurn ? "\(game.currentPlayer.name)'s timeline"
                  : game.stage == .placing ? "Where does this song belong?" : "Your timeline")
@@ -345,7 +458,7 @@ private struct Timeline: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 12))
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.tint, style: .init(dash: isSelected ? [] : [5])) }
-                .foregroundStyle(isSelected ? .white : .accentColor)
+                .foregroundStyle(.white)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

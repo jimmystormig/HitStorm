@@ -43,6 +43,12 @@ struct BigButton: View {
     }
 }
 
+extension Color {
+    /// The background, and the violet that the TV starts in. White text is readable on both.
+    static let stage = Color(red: 0.06, green: 0.05, blue: 0.12)
+    static let accent = Color(red: 0.47, green: 0.32, blue: 0.95)
+}
+
 extension View {
     func panel() -> some View {
         frame(maxWidth: .infinity).padding().background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
@@ -104,10 +110,11 @@ struct SoundOutput: View {
     @State private var name = Self.current
 
     var body: some View {
-        HStack {
-            Label(name, systemImage: "hifispeaker.fill").lineLimit(1)
-            Spacer()
-            RoutePicker().frame(width: 44, height: 44).accessibilityLabel("Choose speaker")
+        HStack(spacing: 12) {
+            StatusRow(icon: "hifispeaker.fill", title: name,
+                      help: "For sound only, tap the AirPlay button and choose a speaker or receiver.")
+            RoutePicker().frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle())
+                .accessibilityLabel("Choose speaker")
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification).receive(on: DispatchQueue.main)) { _ in
             name = Self.current
@@ -126,17 +133,33 @@ struct TVAndSound: View {
     @ObservedObject var model: HostModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(model.isOnTV ? "Showing on the TV" : "Not on a TV", systemImage: "tv.fill")
-                .foregroundStyle(model.isOnTV ? .green : .primary)
-            if !model.isOnTV {
-                Text("For picture and sound, open Control Center, tap Screen Mirroring and choose your Apple TV.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+        VStack(spacing: 14) {
+            StatusRow(icon: "tv.fill",
+                      title: model.isOnTV ? String(localized: "Showing on the TV") : String(localized: "Not on a TV"),
+                      help: model.isOnTV ? nil : "For picture and sound, open Control Center, tap Screen Mirroring and choose your Apple TV.",
+                      isActive: model.isOnTV)
+            Divider()
             SoundOutput()
-            Text("For sound only, tap the AirPlay button and choose a speaker or receiver.")
-                .font(.footnote).foregroundStyle(.secondary)
         }
         .panel()
+    }
+}
+
+private struct StatusRow: View {
+    let icon: String
+    let title: String
+    let help: LocalizedStringKey?
+    var isActive = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: icon).frame(width: 26).foregroundStyle(isActive ? .green : .secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                if let help { Text(help).font(.footnote).foregroundStyle(.secondary) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
